@@ -31,10 +31,11 @@ mismatch stops the run. A block counts as done only after all its files are writ
 
 Pins are in `config.yaml` (`sha256`). A pin mismatch stops the run and prints both hashes. A model without a pin
 runs with a warning that shows its hash. `random_b16` is pinned to the hash of its seeded untrained state.
-Weights that cannot be downloaded automatically (`mae_b16`, DINOv3) are paths in `config.yaml`, set per computer in
+`mae_b16` names a `url` beside its `weights` path: the run downloads the file when it is missing and keeps it only if its hash matches the pin.
+DINOv3 weights cannot be downloaded automatically; they are paths in `config.yaml`, set per computer in
 `machine.yaml`; `docs/RUNBOOK.md` lists where to get them.
 
 ## Tests
 
 `test_splits`, `test_logreg`, `test_probes`, `test_rolling`, `test_run_model` (full run, stop-and-resume equality,
-post-attention run), `test_metadata`, `test_hooks`. They use a tiny random ViT and 24 synthetic images.
+post-attention run), `test_metadata`, `test_hooks`, `test_weight_download`. They use a tiny random ViT and 24 synthetic images.

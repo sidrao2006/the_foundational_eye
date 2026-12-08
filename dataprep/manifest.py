@@ -59,7 +59,7 @@ def apply_rules(rules: DatasetRules, root: Path, images: pd.DataFrame) -> tuple[
     for field, value in rules.constants.items():
         table[field] = value
     table = fill_subjects(table, rules)
-    table["eye"] = table["eye"].fillna("unknown")
+    table["eye"] = table["eye"].astype(object).fillna("unknown")
     table["dataset"] = rules.dataset_name
     table["label"] = table["pai"].map(lambda pai: None if pd.isna(pai) else int(pai != "bona_fide")).astype("Int8")
     table["path"] = [str(root / path) for path in table.path]

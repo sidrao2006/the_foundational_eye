@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "iris-probe"
 version = "0.1.0"
-requires-python = ">=3.10"
+requires-python = ">=3.14"
 
 [tool.setuptools.packages.find]
 include = ["common*", "dataprep*", "preprocess*", "probing*", "analysis*", "checks*"]

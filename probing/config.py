@@ -14,6 +14,7 @@ class ModelSpec:
     arch: str | None = None               # open_clip_vit, timm_vit: architecture name
     pretrained: str | None = None         # open_clip_vit: pretrained tag
     weights: str | None = None            # weight file, when not downloaded by the library
+    url: str | None = None                # where to download `weights` from when the file is missing; needs a sha256 pin
     random_init_seed: int | None = None   # timm_vit: build untrained with this seed
 
 

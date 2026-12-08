@@ -19,9 +19,9 @@ rsync -av --exclude runs --exclude machine.yaml --exclude .venv --exclude __pyca
 ```
 ssh ws
 cd ~/iris_probe/code
-python3.11 -m venv .venv && source .venv/bin/activate
-nvidia-smi                                   # note the CUDA version; choose cu126, cu128, ... below
-pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu126
+python3.14 -m venv .venv && source .venv/bin/activate
+nvidia-smi                                   # CUDA 13.0 on the workstation; another version needs another index below
+pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
 pip install -r requirements.txt
 pip install -e .
 cp machine.example.yaml machine.yaml         # then edit it (section 2)
@@ -35,7 +35,6 @@ dataprep:   {datasets_root: /data/iris}
 preprocess: {segmenter: {cuda: true}}
 probing:
   models:
-    mae_b16:    {weights: /models/mae_pretrain_vit_base.pth}
     dinov3_b16: {weights: /models/dinov3_vitb16.pth}      # you must supply this file
     dinov3_l16: {weights: /models/dinov3_vitl16.pth}
 ```
@@ -46,8 +45,7 @@ Only keys that differ from the tracked `config.yaml` belong here; nested section
 ## 3. Weights and third-party code
 
 ```
-mkdir -p /models && cd /models
-wget https://dl.fbaipublicfiles.com/mae/pretrain/mae_pretrain_vit_base.pth
+mkdir -p /models && cd /models                     # MAE B/16 needs no command: the first probing run downloads it here (343 MB) and checks its SHA-256
 git clone https://github.com/facebookresearch/dinov3 /opt/dinov3        # then record the commit: git -C /opt/dinov3 rev-parse HEAD
 pip install gdown
 # DINOv3 L/16: the backbone file is in the Notre Dame iris-fm-tools Drive folder (Meta's licence is yours to judge); its SHA-256 starts 8aa4cbdd

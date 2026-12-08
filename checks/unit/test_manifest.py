@@ -1,6 +1,7 @@
 import dataclasses
 import logging
 
+import pandas as pd
 import pytest
 
 from checks.unit.toy_data import make_toy_config
@@ -56,7 +57,7 @@ def test_identical_images_are_flagged_and_only_the_first_copy_is_kept(tmp_path):
     assert manifest.image_id.is_unique
     later = manifest[manifest.path.str.endswith("009_L_1.png")].iloc[0]
     first = manifest[manifest.path.str.endswith("A/Soft/001_L_1.png")].iloc[0]
-    assert later.duplicate_of == first.image_id and "duplicate" in later["flags"] and first.duplicate_of is None
+    assert later.duplicate_of == first.image_id and "duplicate" in later["flags"] and pd.isna(first.duplicate_of)
     assert manifest.duplicate_of.notna().sum() == 1
     report = read_parquet_csv(paths.explore / "duplicates.csv")
     assert report.kept.tolist() == [True, False] or report.kept.tolist() == [False, True]

@@ -59,7 +59,7 @@ the mask net is used only for the failure check (empty mask, visible-iris fracti
 
 * `machine.yaml` (git-ignored) holds the sandbox's own paths (runs under `$HOME/scratch/runs`, MAE weights in `$HOME/scratch/models`); the owner writes their own.
 * `runs/sample_v1` (in the code folder, git-ignored) is the 42-image sample run; a copy with crops lives in the sandbox scratch folder.
-* Sandbox environment: a Linux VM with a Python 3.10 venv at `$HOME/venv` (torch 2.8.0, CPU only), 180 s per command, may be rebuilt: `pip install -r requirements.txt && pip install -e . --no-deps`.
+* Sandbox environment: a Linux VM (aarch64) with a Python 3.14 venv at `$HOME/venv314` made by `uv venv --python 3.14` (torch 2.14.1 CPU from the cpu index), 180 s per command, only about 10 GB of disk (keep an eye on it), may be rebuilt: install torch and torchvision from the cpu index, then `uv pip install -r requirements.txt` and `uv pip install -e . --no-deps`.
   Deleting files in the connected folder needs a one-time permission per session. Tests that delete buffers must write outside the mounted folder.
 * The Notre Dame weights live in `weights/segmenter/` (git-ignored, outside the submodule, so the submodule stays clean);
   `preprocess/weights.py` downloads missing ones from Drive by file id and checks the pinned SHA-256 at every start. The download was tested on a real Drive into an empty folder (all three files, hashes matched).

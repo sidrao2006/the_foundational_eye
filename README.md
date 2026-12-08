@@ -9,17 +9,19 @@ and a separate `checks` package. Each package is configured only by its own `con
 
 ```
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt     # on the GPU workstation, first install torch and torchvision from the CUDA index (below)
+pip install -r requirements.txt     # on the GPU workstation, first install torch and torchvision from the CUDA 13.0 index (below)
 pip install -e .                    # makes common, checks, ... importable from every run.py
 cp machine.example.yaml machine.yaml   # then edit: what differs on this computer (runs_root)
 ```
 
-`requirements.txt` pins torch 2.8.0 and torchvision 0.23.0. On the workstation install the CUDA build of the
-same versions first, choosing the index that matches the driver (`nvidia-smi` shows the supported CUDA version):
+`requirements.txt` pins every package; it was tested on Python 3.14. On the workstation (CUDA 13.0) install the CUDA build of
+torch and torchvision first; 2.14.1 is the newest torch with a CUDA 13.0 build for Python 3.14 (2.15 ships CUDA 13.2 only):
 
 ```
-pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu126
+pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
 ```
+
+Another driver needs another index (`nvidia-smi` shows the supported CUDA version).
 
 ## Check the setup
 

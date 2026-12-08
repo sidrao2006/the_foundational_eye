@@ -6,7 +6,7 @@ models:                               # run order; sha256 pins: from the publish
   dinov2_b14:     {adapter: dino_hub, repo: 'facebookresearch/dinov2:7764ea0f912e53c92e82eb78a2a1631e92725fc8', entry: dinov2_vitb14_reg, sha256: '73182a088cf94833c94b1666d1c99e02fe87e2007bff57b564fb6206e25dba71'}
   dinov3_b16:     {adapter: dino_hub, repo: /opt/dinov3, entry: dinov3_vitb16, weights: /models/dinov3_vitb16.pth}
   clip_b16:       {adapter: open_clip_vit, arch: ViT-B-16-quickgelu, pretrained: openai, sha256: '4b8699299b1e8997753c64b052ba32031449d5d853f55a039148560ee02b820f'}
-  mae_b16:        {adapter: timm_vit, arch: vit_base_patch16_224, weights: /models/mae_pretrain_vit_base.pth, sha256: 'aec5f0b68e5f3193a00b07bc65a37440db549c15b36b8bea242606cc40c4bc5d'}
+  mae_b16:        {adapter: timm_vit, arch: vit_base_patch16_224, weights: /models/mae_pretrain_vit_base.pth, url: 'https://dl.fbaipublicfiles.com/mae/pretrain/mae_pretrain_vit_base.pth', sha256: 'aec5f0b68e5f3193a00b07bc65a37440db549c15b36b8bea242606cc40c4bc5d'}
   augreg_b16:     {adapter: timm_vit, arch: vit_base_patch16_224.augreg_in21k_ft_in1k, sha256: 'c401d219603ac3e20b6373c7b198c78d3a733f80b755d148bda3bc320ae69800'}
   random_b16:     {adapter: timm_vit, arch: vit_base_patch16_224, random_init_seed: 0, sha256: 'untrained:c611da3d6ea9d76bcea6a9f52a645e5fe842158b7d3b7c58db20a4683bbf9e1b'}
   dinov2_l14:     {adapter: dino_hub, repo: 'facebookresearch/dinov2:7764ea0f912e53c92e82eb78a2a1631e92725fc8', entry: dinov2_vitl14_reg, sha256: '36e4deffbaef061a2576705b0c36f93621e2ae20bf6274694821b0b492551b51'}
