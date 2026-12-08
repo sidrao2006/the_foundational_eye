@@ -1,0 +1,4 @@
+# Copy to machine.yaml (not tracked by git) and edit: what differs between computers.
+runs_root: /data/iris_probe/runs
+# Per-package overrides go in a section named after the package folder, e.g.
+# dataprep: {...}

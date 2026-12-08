@@ -1,0 +1,103 @@
+run_name: study_v1
+runs_root: /data/iris_probe/runs
+seed: 0
+steps: [explore]                    # then [manifest, characterise]; run in two passes, as the build order lists
+datasets_root: /data/iris           # per computer: override in machine.yaml
+
+# One entry per source folder. `dataset` groups sources into one study dataset (P3 leaves a whole dataset out);
+# sources with the same subject namespace and subject ID are treated as one person.
+# Order matters: when two files have identical bytes the earlier entry's copy is kept, so keep big_combined last.
+datasets:
+  - name: iiitd_cli_cogent
+    dataset: iiitd_cli
+    subject_namespace: iiitd
+    root: combined_spoof_db/IIITD Contact Lens Iris DB/Cogent Scanner
+    extensions: [.bmp]
+    path_pattern: '(?P<subject>\d+)/(?P<pai>Normal|Transparent|Colored[^/]*)/\d+_(?P<eye>[LR])\.bmp'
+    value_maps:
+      pai: {Normal: bona_fide, Transparent: transparent_lens, Colored: textured_lens, ColoredB&L-Blue: textured_lens,
+           ColoredB&L-Gray: textured_lens, ColoredB&L-Hazel: textured_lens, ColoredB&L-Violet: textured_lens}
+      eye: {L: left, R: right}
+    constants: {sensor: Cogent}
+  - name: iiitd_cli_vista
+    dataset: iiitd_cli
+    subject_namespace: iiitd
+    root: combined_spoof_db/IIITD Contact Lens Iris DB/Vista Scanner
+    extensions: [.bmp]
+    path_pattern: '(?P<subject>\d+)/(?P<pai>Normal|Transparent|Colored[^/]*)/(?P<eye>Left|Right)/\d+\.bmp'
+    value_maps:
+      pai: {Normal: bona_fide, Transparent: transparent_lens, Colored: textured_lens, ColoredB&L-Blue: textured_lens,
+           ColoredB&L-Gray: textured_lens, ColoredB&L-Hazel: textured_lens, ColoredB&L-Violet: textured_lens}
+      eye: {Left: left, Right: right}
+    constants: {sensor: Vista}
+  - name: iiitd_new_normal
+    subject_namespace: iiitd
+    root: combined_spoof_db/IIITDNewNormal
+    extensions: [.jpg]
+    path_pattern: 'IIITDNewNormal_(?P<subject>\d+)_normal_IIITDNewNormal_\d+\.jpg'
+    constants: {pai: bona_fide, sensor: unknown}
+  - name: iiitd_print_scan_cogent
+    dataset: iiitd_print_scan
+    subject_namespace: iiitd
+    root: combined_spoof_db/PrintScan/Cogent
+    extensions: [.jpg]
+    path_pattern: '(?P<subject>\d+)/[^/]+\.jpg'
+    constants: {pai: print_scan, sensor: Cogent}
+  - name: iiitd_print_scan_vista
+    dataset: iiitd_print_scan
+    subject_namespace: iiitd
+    root: combined_spoof_db/PrintScan/Vista
+    extensions: [.jpg]
+    path_pattern: '(?P<subject>\d+)/[^/]+\.jpg'
+    constants: {pai: print_scan, sensor: Vista}
+  - name: iiitd_print_capture_cogent
+    dataset: iiitd_print_capture
+    subject_namespace: iiitd
+    root: combined_spoof_db/Print-Capture-Attack/Cogent
+    extensions: [.bmp]
+    path_pattern: '(?P<subject>\d+)/[a-z]?\d+_(?P<eye>[LR])\.bmp'
+    value_maps: {eye: {L: left, R: right}}
+    constants: {pai: print_capture, sensor: Cogent}
+  - name: iiitd_print_capture_vista
+    dataset: iiitd_print_capture
+    subject_namespace: iiitd
+    root: combined_spoof_db/Print-Capture-Attack/Vista
+    extensions: [.bmp]
+    path_pattern: '(?P<subject>\d+)/[a-z]?\d+_(?P<eye>[LR])\.bmp'
+    value_maps: {eye: {L: left, R: right}}
+    constants: {pai: print_capture, sensor: Vista}
+  - name: cmbd
+    root: cmbd_bonafide_only/Iris
+    extensions: [.bmp]
+    path_pattern: 'Session[12]/(?P<subject>\d+)/\d+_Iris_\d+ (?P<eye>Left|Right)\.bmp'
+    value_maps: {eye: {Left: left, Right: right}}
+    constants: {pai: bona_fide, sensor: CrossMatch}
+  - name: livdet2025_live
+    dataset: livdet_2025
+    root: livdet_2025/live
+    extensions: [.bmp, .jpg]
+    path_pattern: '(?P<subject>\d+)_[^/]+'
+    constants: {pai: bona_fide, sensor: unknown}
+  - name: livdet2025_tcl
+    dataset: livdet_2025
+    root: livdet_2025/TCL
+    extensions: [.bmp, .jpg]
+    path_pattern: '(?:high_quality|pixelated)/(?P<subject>\d+)/[^/]+'
+    constants: {pai: textured_lens, sensor: unknown}
+  - name: big_combined
+    root: big_combined_db
+    extensions: [.bmp, .tif, .tiff, .png, .jpg, .jpeg]
+    path_pattern: '(?:train|val|test)/(?:Live|Spoof)/.+'
+    metadata_join: {file: combined_dataset.csv, key: image_path, match: path, columns: {attack_type: pai}}
+    value_maps: {pai: {None: bona_fide}}
+    constants: {sensor: unknown}
+    subject_fallback: filename_prefix
+explore:
+  top_tokens: 50
+  gpu_fraction: 0.85
+  check_channels: false             # true decodes every colour image fully to see whether its channels are identical
+  projection_models:                # shapes used only for the storage and memory projection
+    - {name: L/14, blocks: 24, tokens: 261, patches: 256, width: 1024}
+    - {name: B/16, blocks: 12, tokens: 201, patches: 196, width: 768}
+characterise:
+  images_per_subject_flag_ratio: 10

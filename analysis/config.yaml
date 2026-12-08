@@ -1,0 +1,19 @@
+run_name: study_v1
+runs_root: /data/iris_probe/runs
+seed: 0
+steps: [metrics, hypotheses, tables, figures]
+models: [dinov2_b14, dinov3_b16, clip_b16, mae_b16, augreg_b16, random_b16, dinov2_l14, dinov3_l16, openclip_l14, openvision_l14]
+bootstrap: {n_resamples: 1000, level: 0.95, levels: [image, subject]}
+hypotheses: {min_gap: 0.02, probe: logreg, clip_like_models: [openvision_l14]}
+colours:
+  dinov2_b14: '#1b9e77'
+  dinov3_b16: '#66a61e'
+  clip_b16: '#d95f02'
+  mae_b16: '#7570b3'
+  augreg_b16: '#e7298a'
+  random_b16: '#666666'
+  dinov2_l14: '#0b5d46'
+  dinov3_l16: '#3d6311'
+  openclip_l14: '#8f3e01'
+  openvision_l14: '#a6761d'
+  shuffle: '#000000'

@@ -1,0 +1,15 @@
+run_name: study_v1
+runs_root: /data/iris_probe/runs
+seed: 0
+steps: [crops]                      # end of study: [ablation_crops]
+segmenter:
+  repo: third_party/OpenSourceIrisRecognition
+  code_dir: methods/HDBIF/Python    # holds modules/ and cfg.yaml; model weights go in its models/ and filters_pt/
+  mask_weights: nestedsharedatrousresunet-006-0.028214-maskIoU-0.938446.pth
+  circle_weights: resnet18-1543-0.047488-maskIoU-0.934494.pth   # what the Notre Dame cfg.yaml names; the HDBIF Drive folder ships resnet18-027-0.008222-maskIoU-0.967159.pth instead
+  cuda: true
+failure_rule: {min_pupil_r: 12, min_iris_r: 16, ratio_min: 0.1, ratio_max: 0.8, max_centre_offset: 0.5}
+crop: {factor: 1.25, pad_value: 127, out_size: 224}   # side = factor x 2r
+ablation_crop_factors: [1.0, 1.5]
+checkpoint_every: 1000
+sample_per_cell: null               # e.g. 20 for a small real-data run: that many images per dataset x sensor x class

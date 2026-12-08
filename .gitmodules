@@ -1,0 +1,3 @@
+[submodule "third_party/OpenSourceIrisRecognition"]
+	path = third_party/OpenSourceIrisRecognition
+	url = https://github.com/CVRL/OpenSourceIrisRecognition
