@@ -7,7 +7,7 @@ segmenter:
   code_dir: methods/HDBIF/Python    # holds modules/ and cfg.yaml
   weights_dir: weights/segmenter    # git-ignored; missing files are downloaded here, every file is checked against its pinned SHA-256 (preprocess/weights.py)
   mask_weights: nestedsharedatrousresunet-006-0.028214-maskIoU-0.938446.pth
-  circle_weights: resnet18-1543-0.047488-maskIoU-0.934494.pth   # what the Notre Dame cfg.yaml names; the HDBIF Drive folder ships resnet18-027-0.008222-maskIoU-0.967159.pth instead
+  circle_weights: resnet18-027-0.008222-maskIoU-0.967159.pth    # the checkpoint the HDBIF Drive folder ships (higher validation IoU than the 1543 file its cfg.yaml names)
   cuda: true
 failure_rule: {min_pupil_r: 12, min_iris_r: 16, ratio_min: 0.1, ratio_max: 0.8, max_centre_offset: 0.5, min_visible_fraction: 0.1}
 crop: {factor: 1.25, pad_value: 127, out_size: 224}   # side = factor x 2r

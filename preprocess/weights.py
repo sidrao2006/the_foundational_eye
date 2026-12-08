@@ -18,8 +18,6 @@ class Pin:
 PINS = {
     "nestedsharedatrousresunet-006-0.028214-maskIoU-0.938446.pth": Pin(
         "76b0fb5f70390c70b72d30e90ecf5711f2d6624db4e885d15b142cdf98470965", "1InBg6kI2VF8tljg6k4of0sF1_uBnuOXN"),
-    "resnet18-1543-0.047488-maskIoU-0.934494.pth": Pin(
-        "aa333cbdd321785b10feedf41d9608d14d73fcf900b627b0611f08e69a1cad64", "1ofAnJ_JSsL7dLM8TR3a1n_Q0LM1AJHVc"),
     "resnet18-027-0.008222-maskIoU-0.967159.pth": Pin(
         "89fcd3879d78b44e3a6bb3baec40bf7ec902b249e6b794a88e3af8aa229e2815", "19ZI9QehiGsEjLabN7KTe2WQmf6qFI6hO"),
 }

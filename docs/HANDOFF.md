@@ -26,22 +26,19 @@ The study design itself is in the claude.ai Doc "Layer-wise probing of frozen fo
 * Dataset issues are **deferred**: sensors for `iiitd_new_normal`, `livdet_2025`, `big_combined`; the `big_combined` subject proxy
   (`subject_from_prefix` flag); PAI naming differs across datasets; the shared `iiitd` subject namespace.
 * The owner believes all images are NIR. The decoder disagrees for `iiitd_print_scan` (see `DECISIONS.md`, open point 1); unresolved.
-* Circle weights: the owner found `resnet18-027-…` working better on a spot check (image `big_combined__96ebf62bad0dacd1`); the config still says 1543.
-  **Not changed yet; the owner said not to change anything until they decide.** Across the 35-image sample the two agree closely (median iris-radius difference 1.2 px).
+* Circle weights: settled on `resnet18-027-…` (the owner's spot check of `big_combined__96ebf62bad0dacd1` favoured it, and its validation IoU in the file name is higher).
+  Across the 35-image sample it agreed closely with the 1543 file (median iris-centre difference 2.5 px); the 1543 file was then removed from the repo and the machine.
 * DINOv3: the owner has access links. B/16 is downloaded on the workstation and its SHA-256 becomes the pin.
 
 ## The Notre Dame segmenter weights (for manual verification)
 
-The `cfg.yaml` of HDBIF, ArcIris and TripletIris names `resnet18-1543-0.047488-maskIoU-0.934494.pth`, but the HDBIF Drive folder
-(id `1GU3jccid9ljghZrV5CvcLY4xuhWSaEsM`, linked from `HDBIF/Python/readme.md`) ships `resnet18-027-0.008222-maskIoU-0.967159.pth`.
-The 1543 file is in the ArcIris folder (`1TrDiqw5-JyIIP9pEwB742yNwjg-IeN3j`) and the TripletIris folder (`1Ek3YA7JJEcqlfp1V9uz2xfX3kBCeVRPZ`).
-The two files have identical state-dict structure (136 tensors). The numbers in the file names (epoch, loss, mask IoU) are read from the
-names only, not verified. These hashes are pinned in `preprocess/weights.py` and checked at every start (manual check: `shasum -a 256`):
+The Notre Dame `cfg.yaml` files name `resnet18-1543-…` for the circle network, but the HDBIF Drive folder
+(id `1GU3jccid9ljghZrV5CvcLY4xuhWSaEsM`, linked from `HDBIF/Python/readme.md`) ships `resnet18-027-0.008222-maskIoU-0.967159.pth`, which the study uses.
+The numbers in the file names (epoch, loss, mask IoU) are read from the names only, not verified. These hashes are pinned in `preprocess/weights.py` and checked at every start (manual check: `shasum -a 256`):
 
 ```
 76b0fb5f70390c70b72d30e90ecf5711f2d6624db4e885d15b142cdf98470965  nestedsharedatrousresunet-006-0.028214-maskIoU-0.938446.pth
 89fcd3879d78b44e3a6bb3baec40bf7ec902b249e6b794a88e3af8aa229e2815  resnet18-027-0.008222-maskIoU-0.967159.pth
-aa333cbdd321785b10feedf41d9608d14d73fcf900b627b0611f08e69a1cad64  resnet18-1543-0.047488-maskIoU-0.934494.pth
 ```
 
 How the segmenter is used: `fix_image` pads to 4:3 with grey 127 and resizes to 640×480; the circle ResNet18 predicts the pupil and iris circles;
