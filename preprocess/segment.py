@@ -12,7 +12,7 @@ from PIL import Image
 
 from preprocess.config import FailureRule, SegmenterSettings
 from preprocess.crop import Circle
-from preprocess.weights import BSIF_FILTER, ensure_weights
+from preprocess.weights import ensure_weights
 
 SEGMENTER_FRAME = (640, 480)      # width, height of the image the Notre Dame networks are run on
 ISO_ASPECT = (1.333, 1.334)       # aspect ratios the Notre Dame code resizes without padding
@@ -28,18 +28,21 @@ class Segmentation:
 
 def load_recogniser(settings: SegmenterSettings) -> Any:
     """Build the Notre Dame irisRecognition once: weights fetched and verified first, every path in its cfg.yaml made absolute."""
-    ensure_weights(settings.weights_dir, (settings.mask_weights, settings.circle_weights, BSIF_FILTER))
+    ensure_weights(settings.weights_dir, (settings.mask_weights, settings.circle_weights))
     code_dir = settings.repo / settings.code_dir
     sys.path.insert(0, str(code_dir))
     from modules.irisRecognition import irisRecognition  # the Notre Dame code, imported where it is installed
+
+    class SegmentationOnly(irisRecognition):
+        def load_filters(self, *_):
+            return []             # the matching filters are never used, so their file is not needed
 
     cfg = yaml.safe_load((code_dir / "cfg.yaml").read_text())
     weights_dir = settings.weights_dir.resolve()
     cfg["mask_model_path"] = str(weights_dir / settings.mask_weights)
     cfg["circle_model_path"] = str(weights_dir / settings.circle_weights)
-    cfg["recog_bsif_dir"] = str(weights_dir) + "/"
     cfg["cuda"] = settings.cuda
-    return irisRecognition(cfg)
+    return SegmentationOnly(cfg)
 
 
 class IrisSegmenter:
@@ -72,6 +75,8 @@ def failure_reason(mask: np.ndarray, pupil: np.ndarray, iris: np.ndarray, rule: 
         return "pupil_iris_ratio"
     if math.dist(pupil[:2], iris[:2]) > rule.max_centre_offset * iris_r:
         return "centres_too_far_apart"
+    if np.count_nonzero(mask) / (math.pi * (iris_r**2 - pupil_r**2)) < rule.min_visible_fraction:
+        return "visible_iris_fraction"
     return ""
 
 

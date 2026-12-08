@@ -9,7 +9,7 @@ CONTENT = b"weights"
 
 @pytest.fixture(autouse=True)
 def toy_pin(monkeypatch):
-    monkeypatch.setitem(PINS, "toy.pth", Pin(hashlib.sha256(CONTENT).hexdigest(), "folder"))
+    monkeypatch.setitem(PINS, "toy.pth", Pin(hashlib.sha256(CONTENT).hexdigest(), "drive-id"))
 
 
 class Drive:
@@ -18,8 +18,8 @@ class Drive:
     def __init__(self, content=CONTENT):
         self.content, self.requests = content, []
 
-    def __call__(self, folder, name, destination):
-        self.requests.append((folder, name))
+    def __call__(self, drive_id, destination):
+        self.requests.append(drive_id)
         destination.write_bytes(self.content)
 
 
@@ -33,7 +33,7 @@ def test_a_file_with_the_right_hash_is_not_downloaded(tmp_path):
 def test_a_missing_file_is_downloaded_into_a_new_folder_and_no_partial_file_is_left(tmp_path):
     drive = Drive()
     ensure_weights(tmp_path / "new" / "weights", ("toy.pth",), drive)
-    assert drive.requests == [("folder", "toy.pth")]
+    assert drive.requests == ["drive-id"]
     assert [path.name for path in (tmp_path / "new" / "weights").iterdir()] == ["toy.pth"]
 
 

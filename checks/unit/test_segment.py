@@ -4,8 +4,10 @@ import pytest
 from preprocess.config import FailureRule
 from preprocess.segment import IrisSegmenter, failure_reason
 
-RULE = FailureRule(min_pupil_r=12, min_iris_r=16, ratio_min=0.1, ratio_max=0.8, max_centre_offset=0.5)
+RULE = FailureRule(min_pupil_r=12, min_iris_r=16, ratio_min=0.1, ratio_max=0.8, max_centre_offset=0.5, min_visible_fraction=0.1)
 MASK = np.ones((480, 640), dtype=np.uint8)
+SPARSE_MASK = np.zeros((480, 640), dtype=np.uint8)
+SPARSE_MASK[:10, :100] = 1        # 1,000 pixels against an iris ring of about 26,000
 
 
 class FakeRecogniser:
@@ -28,6 +30,7 @@ class FakeRecogniser:
     ((320, 240, 12), (320, 240, 15), MASK, "iris_too_small"),
     ((320, 240, 90), (320, 240, 100), MASK, "pupil_iris_ratio"),
     ((320, 340, 40), (320, 240, 100), MASK, "centres_too_far_apart"),
+    ((320, 240, 40), (320, 240, 100), SPARSE_MASK, "visible_iris_fraction"),
 ])
 def test_failure_rule(pupil, iris, mask, reason):
     assert failure_reason(mask, np.array(pupil, dtype=float), np.array(iris, dtype=float), RULE) == reason

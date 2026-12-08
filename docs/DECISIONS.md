@@ -6,7 +6,7 @@ Things the implementation had to settle, with the reason, and the points that st
 
 | Decision | Reason |
 |---|---|
-| Segmenter: Notre Dame `irisRecognition` is used unmodified, only to find the pupil and iris circles. The mask net serves a failure check (empty mask); the BSIF filter is loaded but unused. Failure rule: pupil r ≥ 12, iris r ≥ 16, pupil/iris ratio 0.1–0.8, centre offset ≤ 0.5. | The study needs a crop, not an iris code. |
+| Segmenter: Notre Dame `irisRecognition` is used unmodified, only to find the pupil and iris circles. The mask net serves the failure check (empty mask, visible-iris fraction); the matching filters are not loaded. Failure rule (the paper's quality checks, in the 640 × 480 frame): pupil r ≥ 12, iris r ≥ 16, pupil/iris ratio 0.1–0.8, centre offset ≤ 0.5 × iris r, mask pixels ≥ 0.1 × the area between the circles. | The study needs a crop, not an iris code. |
 | Segmenter weights live in git-ignored `weights/segmenter/`, outside the submodule; `preprocess/weights.py` downloads missing files and checks each against a pinned SHA-256. | The weights are not in the Notre Dame repo. Inside the submodule they left it dirty, and a swapped or truncated file would go unnoticed. |
 | One bicubic resize from the original to 224 px, grey 127 padding by whole pixels. | One resampling step keeps the crop's frequency content the same for every dataset. |
 | Logistic probe follows scikit-learn's convention (balanced weights, L-BFGS strong Wolfe, standardisation folded into the weights). Verified against scikit-learn (max probability difference ≈ 4e-6). | A known reference to check against. |
@@ -42,7 +42,10 @@ Things the implementation had to settle, with the reason, and the points that st
    files that decoded as identical-channel greyscale. If these scans are not colour, the check is wrong and the rule
    should change; if they are, the choices are to drop them (current) or convert to greyscale and keep them.
    A full-dataset count of `decode_status` by dataset (run `preprocess`, read the manifest) settles it. Awaiting the owner's confirmation.
-2. **Segmenter circle weights**: 1543 (cfg) or 027 (HDBIF folder)? Awaiting the owner's confirmation.
+2. **Segmenter circle weights**: 1543 (cfg) or 027 (HDBIF folder)? On the 35 usable sample images, with the full failure rule, neither fails any image and
+   they agree closely (median iris-centre difference 2.5 px, 95th percentile 7.4 px, one image at 15 px, against an iris radius of about 130 px in the
+   640 × 480 frame). Ground truth is not available, so the numbers show agreement, not which is more accurate. Proposed: keep 1543. Rerun
+   `python -m checks.compare_circle_weights <manifest>` on the full data to confirm. Awaiting the owner's confirmation.
 3. **DINOv3 B/16 weights.** The owner has access. The file is downloaded on the workstation from the owner's own link and
    its SHA-256 is added to `probing/config.yaml` as the pin (nothing needs to be shared; see `docs/RUNBOOK.md`).
 4. **Dataset issues deferred by request:** sensors of `iiitd_new_normal`, `livdet_2025`, `big_combined`; the

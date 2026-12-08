@@ -45,7 +45,7 @@ aa333cbdd321785b10feedf41d9608d14d73fcf900b627b0611f08e69a1cad64  resnet18-1543-
 ```
 
 How the segmenter is used: `fix_image` pads to 4:3 with grey 127 and resizes to 640×480; the circle ResNet18 predicts the pupil and iris circles;
-the mask net is used only for the empty-mask failure check; the BSIF filter is loaded but unused. Circles are mapped back to original pixels.
+the mask net is used only for the failure check (empty mask, visible-iris fraction); the BSIF matching filters are not loaded (a subclass in `segment.py` skips them). Circles are mapped back to original pixels.
 
 ## Real-data facts found (aggregates)
 
@@ -64,8 +64,8 @@ the mask net is used only for the empty-mask failure check; the BSIF filter is l
 * `runs/sample_v1` (in the code folder, git-ignored) is the 42-image sample run; a copy with crops lives in the sandbox scratch folder.
 * Sandbox environment: a Linux VM with a Python 3.10 venv at `$HOME/venv` (torch 2.8.0, CPU only), 180 s per command, may be rebuilt: `pip install -r requirements.txt && pip install -e . --no-deps`.
   Deleting files in the connected folder needs a one-time permission per session. Tests that delete buffers must write outside the mounted folder.
-* The Notre Dame weights and BSIF filter live in `weights/segmenter/` (git-ignored, outside the submodule, so the submodule stays clean);
-  `preprocess/weights.py` downloads missing ones from Drive and checks the pinned SHA-256 at every start. The download itself is untested on a real Drive.
+* The Notre Dame weights live in `weights/segmenter/` (git-ignored, outside the submodule, so the submodule stays clean);
+  `preprocess/weights.py` downloads missing ones from Drive by file id and checks the pinned SHA-256 at every start. The download was tested on a real Drive into an empty folder (all three files, hashes matched).
 
 ## Not verified yet
 

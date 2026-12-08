@@ -23,6 +23,7 @@ class FailureRule:
     ratio_min: float              # pupil radius / iris radius
     ratio_max: float
     max_centre_offset: float      # distance between the circle centres, as a share of the iris radius
+    min_visible_fraction: float   # mask pixels as a share of the area between the two circles
 
 
 @dataclass(frozen=True)
