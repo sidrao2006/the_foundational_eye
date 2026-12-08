@@ -12,6 +12,7 @@ from PIL import Image
 
 from preprocess.config import FailureRule, SegmenterSettings
 from preprocess.crop import Circle
+from preprocess.weights import BSIF_FILTER, ensure_weights
 
 SEGMENTER_FRAME = (640, 480)      # width, height of the image the Notre Dame networks are run on
 ISO_ASPECT = (1.333, 1.334)       # aspect ratios the Notre Dame code resizes without padding
@@ -26,15 +27,17 @@ class Segmentation:
 
 
 def load_recogniser(settings: SegmenterSettings) -> Any:
-    """Build the Notre Dame irisRecognition once, with every path in its cfg.yaml made absolute."""
+    """Build the Notre Dame irisRecognition once: weights fetched and verified first, every path in its cfg.yaml made absolute."""
+    ensure_weights(settings.weights_dir, (settings.mask_weights, settings.circle_weights, BSIF_FILTER))
     code_dir = settings.repo / settings.code_dir
     sys.path.insert(0, str(code_dir))
     from modules.irisRecognition import irisRecognition  # the Notre Dame code, imported where it is installed
 
     cfg = yaml.safe_load((code_dir / "cfg.yaml").read_text())
-    cfg["mask_model_path"] = str((code_dir / "models" / settings.mask_weights).resolve())
-    cfg["circle_model_path"] = str((code_dir / "models" / settings.circle_weights).resolve())
-    cfg["recog_bsif_dir"] = str((code_dir / cfg["recog_bsif_dir"]).resolve()) + "/"
+    weights_dir = settings.weights_dir.resolve()
+    cfg["mask_model_path"] = str(weights_dir / settings.mask_weights)
+    cfg["circle_model_path"] = str(weights_dir / settings.circle_weights)
+    cfg["recog_bsif_dir"] = str(weights_dir) + "/"
     cfg["cuda"] = settings.cuda
     return irisRecognition(cfg)
 

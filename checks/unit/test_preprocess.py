@@ -36,7 +36,7 @@ def prepare(tmp_path, sample_per_cell=None):
     build_manifest(data_config, paths, LOGGER)
     config = PreprocessConfig(
         run_name="t", runs_root=data_config.runs_root, seed=0, steps=("crops",),
-        segmenter=SegmenterSettings(repo=tmp_path, code_dir=".", mask_weights="", circle_weights="", cuda=False), failure_rule=RULE,
+        segmenter=SegmenterSettings(repo=tmp_path, code_dir=".", weights_dir=tmp_path, mask_weights="", circle_weights="", cuda=False), failure_rule=RULE,
         crop=CropSettings(factor=1.25, pad_value=127, out_size=224), ablation_crop_factors=(1.5,),
         checkpoint_every=2, sample_per_cell=sample_per_cell)
     return config, paths

@@ -7,3 +7,4 @@ runs/
 machine.yaml
 *.pth
 *.pt
+/weights/

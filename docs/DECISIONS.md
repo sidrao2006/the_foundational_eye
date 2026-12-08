@@ -7,6 +7,7 @@ Things the implementation had to settle, with the reason, and the points that st
 | Decision | Reason |
 |---|---|
 | Segmenter: Notre Dame `irisRecognition` is used unmodified, only to find the pupil and iris circles. The mask net serves a failure check (empty mask); the BSIF filter is loaded but unused. Failure rule: pupil r ≥ 12, iris r ≥ 16, pupil/iris ratio 0.1–0.8, centre offset ≤ 0.5. | The study needs a crop, not an iris code. |
+| Segmenter weights live in git-ignored `weights/segmenter/`, outside the submodule; `preprocess/weights.py` downloads missing files and checks each against a pinned SHA-256. | The weights are not in the Notre Dame repo. Inside the submodule they left it dirty, and a swapped or truncated file would go unnoticed. |
 | One bicubic resize from the original to 224 px, grey 127 padding by whole pixels. | One resampling step keeps the crop's frequency content the same for every dataset. |
 | Logistic probe follows scikit-learn's convention (balanced weights, L-BFGS strong Wolfe, standardisation folded into the weights). Verified against scikit-learn (max probability difference ≈ 4e-6). | A known reference to check against. |
 | CLIP-family adapters use the **QuickGELU** variant for OpenAI CLIP (`ViT-B-16-quickgelu`). Hook check 1h compares the activation to the pretrained tag. | Plain GELU gave a silent mismatch with the OpenAI weights. |
@@ -30,7 +31,7 @@ Things the implementation had to settle, with the reason, and the points that st
   listing and are verified by the first hook run (a mismatch stops the run with both hashes shown).
 * **Segmenter weights.** Notre Dame's `cfg.yaml` names `resnet18-1543-…`; the HDBIF Drive folder ships
   `resnet18-027-…` instead. Both files are present and structurally identical. The config uses 1543, as the
-  published cfg does. See `preprocess/README.md`.
+  published cfg does; both files are pinned in `preprocess/weights.py`, so switching is one line in `preprocess/config.yaml`. See `preprocess/README.md`.
 
 ## Open points for the study owner
 

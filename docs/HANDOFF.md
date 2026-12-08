@@ -36,7 +36,7 @@ The `cfg.yaml` of HDBIF, ArcIris and TripletIris names `resnet18-1543-0.047488-m
 (id `1GU3jccid9ljghZrV5CvcLY4xuhWSaEsM`, linked from `HDBIF/Python/readme.md`) ships `resnet18-027-0.008222-maskIoU-0.967159.pth`.
 The 1543 file is in the ArcIris folder (`1TrDiqw5-JyIIP9pEwB742yNwjg-IeN3j`) and the TripletIris folder (`1Ek3YA7JJEcqlfp1V9uz2xfX3kBCeVRPZ`).
 The two files have identical state-dict structure (136 tensors). The numbers in the file names (epoch, loss, mask IoU) are read from the
-names only, not verified. Check the downloaded files with `shasum -a 256`:
+names only, not verified. These hashes are pinned in `preprocess/weights.py` and checked at every start (manual check: `shasum -a 256`):
 
 ```
 76b0fb5f70390c70b72d30e90ecf5711f2d6624db4e885d15b142cdf98470965  nestedsharedatrousresunet-006-0.028214-maskIoU-0.938446.pth
@@ -64,7 +64,8 @@ the mask net is used only for the empty-mask failure check; the BSIF filter is l
 * `runs/sample_v1` (in the code folder, git-ignored) is the 42-image sample run; a copy with crops lives in the sandbox scratch folder.
 * Sandbox environment: a Linux VM with a Python 3.10 venv at `$HOME/venv` (torch 2.8.0, CPU only), 180 s per command, may be rebuilt: `pip install -r requirements.txt && pip install -e . --no-deps`.
   Deleting files in the connected folder needs a one-time permission per session. Tests that delete buffers must write outside the mounted folder.
-* The Notre Dame weights and BSIF filter are in the submodule's `models/` and `filters_pt/` (git-ignored via `*.pth`, `*.pt`).
+* The Notre Dame weights and BSIF filter live in `weights/segmenter/` (git-ignored, outside the submodule, so the submodule stays clean);
+  `preprocess/weights.py` downloads missing ones from Drive and checks the pinned SHA-256 at every start. The download itself is untested on a real Drive.
 
 ## Not verified yet
 

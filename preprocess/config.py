@@ -10,8 +10,9 @@ from common.config import RunSettings
 class SegmenterSettings:
     repo: Path                    # the Notre Dame OpenSourceIrisRecognition checkout
     code_dir: str                 # folder under repo holding modules/ and cfg.yaml
-    mask_weights: str             # file in code_dir/models: the mask network
-    circle_weights: str           # file in code_dir/models: the circle-approximation network
+    weights_dir: Path             # git-ignored folder outside the submodule; missing weights are downloaded into it
+    mask_weights: str             # file in weights_dir: the mask network
+    circle_weights: str           # file in weights_dir: the circle-approximation network
     cuda: bool
 
 

@@ -54,8 +54,7 @@ pip install gdown
 gdown --folder https://drive.google.com/drive/folders/1XwFMKeNyBMkHOcbJ-8P6iwcDNxZQ9MzD -O /models/dinov3_drive   # then copy the L/16 file to /models/dinov3_vitl16.pth
 cd ~/iris_probe/code
 git submodule update --init third_party/OpenSourceIrisRecognition        # at commit 90a72ff
-# segmenter weights: Google Drive folder 1GU3jccid9ljghZrV5CvcLY4xuhWSaEsM (mask net), and the 1543 circle net from folder 1TrDiqw5-JyIIP9pEwB742yNwjg-IeN3j
-# place them in third_party/OpenSourceIrisRecognition/methods/HDBIF/Python/models/ and the BSIF filter in .../filters_pt/finetuned_bsif_eyetracker_data/
+# segmenter weights need no command: `python preprocess/run.py` downloads what is missing into weights/segmenter/ and checks the SHA-256 (preprocess/weights.py)
 ```
 
 ### DINOv3 B/16 (you have the access link)
