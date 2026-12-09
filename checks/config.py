@@ -24,6 +24,7 @@ class ResourceSettings:
 class SmokeSettings:
     model: str
     images: int                       # stratified by dataset and class
+    images_per_subject: int           # at most this many images of one subject, so the sample spans many subjects
 
 
 @dataclass(frozen=True)

@@ -81,7 +81,7 @@ def test_qc_contact_sheets_are_written_per_cell_with_failures_marked(tmp_path):
                      "decode_status": "ok", "seg_status": "ok" if ok else "failed", "pupil_x": 40.0, "pupil_y": 30.0, "pupil_r": 8.0,
                      "iris_x": 40.0, "iris_y": 30.0, "iris_r": 20.0, "crop_side": 50.0, "pad_fraction": 0.0})
     write_parquet(pd.DataFrame(rows), paths.manifest)
-    config = ChecksConfig("t", tmp_path, 0, ("qc",), HookSettings((), 1, 1, 1e-6, 1e-5), ResourceSettings((), 0.85), SmokeSettings("x", 1),
+    config = ChecksConfig("t", tmp_path, 0, ("qc",), HookSettings((), 1, 1, 1e-6, 1e-5), ResourceSettings((), 0.85), SmokeSettings("x", 1, 1),
                           QcSettings(3, 2, 32, 2))
     assert check_qc(config, paths)
     sheet = cv2.imread(str(paths.qc / "d__s__bona_fide.png"))

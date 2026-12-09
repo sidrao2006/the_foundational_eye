@@ -19,7 +19,7 @@ def setup(tmp_path):
         Image.fromarray(rng.integers(0, 255, (224, 224), dtype=np.uint8)).save(path)
         files.append(path)
     config = ChecksConfig("t", tmp_path, 0, ("hooks",), HookSettings(("tiny",), 2, 3, 1e-6, 1e-5), ResourceSettings((), 0.85),
-                          SmokeSettings("tiny", 3), QcSettings(4, 2, 32, 2))
+                          SmokeSettings("tiny", 3, 1), QcSettings(4, 2, 32, 2))
     return files, config
 
 

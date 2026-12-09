@@ -26,7 +26,7 @@ def check_smoke(config: ChecksConfig, paths: RunPaths) -> bool:
     require(paths.manifest, paths.crops(MAIN_CROP_FACTOR))
     probing = load_config(REPO_ROOT / "probing" / "config.yaml", ProbingConfig)
     logger = logging.getLogger("smoke")
-    images = stratified(included_images(read_parquet(paths.manifest)), config.smoke.images, config.seed)
+    images = stratified(included_images(read_parquet(paths.manifest)), config.smoke.images, config.seed, config.smoke.images_per_subject)
     splits, _ = build_splits(images, probing.splits, probing.seed)
     problem = small_problem(images, splits)
     key, spec = config.smoke.model, probing.models[config.smoke.model]
@@ -41,19 +41,18 @@ def check_smoke(config: ChecksConfig, paths: RunPaths) -> bool:
     return resumed_identical
 
 
-def stratified(images: pd.DataFrame, size: int, seed: int) -> pd.DataFrame:
-    """size images spread evenly over dataset x class cells, with all images of a chosen subject kept together."""
+def stratified(images: pd.DataFrame, size: int, seed: int, per_subject: int) -> pd.DataFrame:
+    """size images spread evenly over dataset x class cells, with at most per_subject random images from each chosen subject."""
     rng = np.random.default_rng(seed)
-    subjects = images.groupby(["dataset", "label"]).subject.unique()
-    picked, total = [], 0
-    pools = [list(rng.permutation(pool)) for pool in subjects]
-    while total < size and any(pools):
+    rows_of = images.groupby("subject").indices
+    pools = [list(rng.permutation(pool)) for pool in images.groupby(["dataset", "label"]).subject.unique()]
+    picked: list[int] = []
+    while len(picked) < size and any(pools):
         for pool in pools:
-            if pool and total < size:
-                subject = pool.pop()
-                picked.append(subject)
-                total += int((images.subject == subject).sum())
-    return images[images.subject.isin(picked)].reset_index(drop=True)
+            if pool and len(picked) < size:
+                rows = rng.permutation(rows_of[pool.pop()])[: min(per_subject, size - len(picked))]
+                picked.extend(rows.tolist())
+    return images.iloc[sorted(picked)].reset_index(drop=True)
 
 
 def small_problem(images: pd.DataFrame, splits: pd.DataFrame) -> Problem:

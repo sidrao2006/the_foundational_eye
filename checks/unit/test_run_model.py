@@ -122,3 +122,12 @@ def test_a_changed_probe_setting_or_split_refuses_to_continue_an_old_run(tmp_pat
     other_split = dataclasses.replace(problem, splits=[dataclasses.replace(problem.splits[0], test=problem.splits[0].test[:-1])] + problem.splits[1:])
     with pytest.raises(ValueError, match="remove it to start over"):
         run_model("tiny", config.models["tiny"], run, other_split, config, logger)
+
+
+def test_knn_skips_splits_with_fewer_training_rows_than_k(tmp_path):
+    config, paths = tiny_config(tmp_path), tiny_run(tmp_path)
+    config = dataclasses.replace(config, probe_free=ProbeFreeSettings(knn_k=1000))
+    run = main_run(paths, "tiny", 1.25)
+    run_model("tiny", config.models["tiny"], run, load_problem(paths), config, logging.getLogger("t"))
+    scores = read_parquet(run.results / "block_12" / "scores.parquet")
+    assert "knn" not in set(scores.probe) and "logreg" in set(scores.probe)

@@ -141,6 +141,9 @@ class Run:
     def knn(self, readout: str, x: Tensor) -> None:
         k, chunk = self.config.probe_free.knn_k, self.config.logreg.chunk_rows
         for split in self.problem.splits:
+            if len(split.train) < k or len(split.test) == 0:
+                self.logger.warning("skipped %s knn %s %s: fewer than k = %d training rows or no test rows", readout, split.protocol, split.split_id, k)
+                continue
             began = time.perf_counter()
             score = knn_attack_share(x, self.labels["pad"], self.rows(split.train), self.rows(split.test), k, chunk).cpu().numpy()
             self.result.scores.add(split.test, score, (score >= 0.5).astype(np.int16), self.problem.codes["pad"][split.test],
