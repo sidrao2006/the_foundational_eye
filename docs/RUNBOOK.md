@@ -7,13 +7,14 @@ git clone --recurse-submodules https://github.com/sidrao2006/the_foundational_ey
 scripts/setup.sh
 ```
 
-`setup.sh` makes `.venv`, installs torch 2.14.1 (CUDA 13.0 build) and `requirements.txt`, fetches the Notre Dame submodule and clones the DINOv3 code into
-`/opt/dinov3`. It can be run again. It prints the DINOv3 code commit; it needs `/models` and `/opt/dinov3` to be writable by you.
+`setup.sh` makes `.venv`, installs torch 2.14.1 (CUDA 13.0 build) and `requirements.txt`, and fetches the two submodules (Notre Dame iris code, DINOv3 code at a
+pinned commit). It can be run again and writes only inside the repository.
 
 By hand, once:
 
-* DINOv3 B/16: download it with your own Meta link to `/models/dinov3_vitb16.pth`, then put its SHA-256 (`sha256sum`) in `probing/config.yaml`.
-* Datasets under `/data/iris` and runs under `/data/iris_probe/runs` (the tracked defaults). Anywhere else: `cp machine.example.yaml machine.yaml` and edit it.
+* DINOv3 B/16: download it with your own Meta link to `weights/models/dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth`, then put its SHA-256 (`sha256sum`) in `probing/config.yaml`. The DINOv3 code expects the hash to start with `73cec8be`; if it does not, the file is not the LVD-1689M B/16.
+* Datasets: put them in `datasets/` in the repository (or a link to them), or give their folder in `machine.yaml`. Runs go to `runs/`, also changeable there
+  (`cp machine.example.yaml machine.yaml`; it shows the keys).
 
 The segmenter weights, MAE B/16 and DINOv3 L/16 download themselves on first use and are checked against their pinned SHA-256.
 The other models come from their hubs (DINOv2, OpenCLIP, timm).
@@ -36,4 +37,3 @@ The other models come from their hubs (DINOv2, OpenCLIP, timm).
 | `analysis` | tables, figures, hypothesis tests | `runs/<run_name>/analysis/` |
 | `end` | crop ablation, metadata probe, analysis again | |
 
-Copy the results back with `rsync -av workstation:/data/iris_probe/runs/<run_name>/ runs/<run_name>/` where needed.

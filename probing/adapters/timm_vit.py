@@ -24,7 +24,7 @@ class TimmViT(Adapter):
             self.weight_file = Path(hf_hub_download(config["hf_hub_id"], config.get("hf_hub_filename", "model.safetensors")))
         else:                                                               # MAE file or untrained: ImageNet statistics
             self.mean, self.std = IMAGENET_DEFAULT_MEAN, IMAGENET_DEFAULT_STD
-            self.weight_file = Path(spec.weights) if spec.weights else None
+            self.weight_file = spec.weights
 
     def embed(self, x: Tensor) -> Tensor:
         model = self.model

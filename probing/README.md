@@ -32,7 +32,7 @@ mismatch stops the run. A block counts as done only after all its files are writ
 Pins are in `config.yaml` (`sha256`). A pin mismatch stops the run and prints both hashes. A model without a pin
 runs with a warning that shows its hash. `random_b16` is pinned to the hash of its seeded untrained state.
 `mae_b16` and `dinov3_l16` name a `url` beside their `weights` path: the run downloads the file when it is missing and keeps it only if its hash matches the pin.
-`dinov3_b16` has no public link; put the file at its `weights` path yourself (`docs/RUNBOOK.md`).
+`dinov3_b16` has no public link; put the file at its `weights` path yourself (`docs/RUNBOOK.md`). The DINOv3 code is the submodule `third_party/dinov3`, pinned to a commit.
 
 ## Tests
 

@@ -20,12 +20,12 @@ The dataset confirmations wait until the pipeline runs end to end on the full da
 
 ## To do or verify
 
-* DINOv3 B/16: download with your own link and put its SHA-256 in `probing/config.yaml`; record the DINOv3 code commit that `scripts/setup.sh` prints.
+* DINOv3 B/16: download with your own link and put its SHA-256 in `probing/config.yaml`.
 * Full `crops` run: segmentation failure rates by dataset and PAI, then the QC contact sheets (`checks qc`) to look at.
 * On the GPU: hooks for the L-size models, resources, smoke, the main runs; `torch.use_deterministic_algorithms(True)` may raise on a CUDA operation
   (the error names it; handled in `common/seeding.py`); L-BFGS at `tol_grad` 1e-6 in float32 may stop at `max_iter` (check the `converged` share in `fits.parquet`).
-* Not run for real: the DINOv3 L/16 download, the DINOv2/DINOv3 hub loads on the new torch, OpenCLIP and OpenVision pins (taken from the Hugging Face
-  listing; the first hook run verifies them), `analysis` on real scores.
+* Not run for real: the DINOv2 hub loads and the CLIP, OpenCLIP and OpenVision loads on the new torch (their pins match the Hugging Face listing),
+  `analysis` on real scores.
 
 ## Implementation choices not in the plan
 

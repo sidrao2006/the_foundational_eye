@@ -1,6 +1,7 @@
 """Settings of probing/config.yaml."""
 
 from dataclasses import dataclass
+from pathlib import Path
 
 from common.config import RunSettings
 
@@ -9,11 +10,12 @@ from common.config import RunSettings
 class ModelSpec:
     adapter: str                          # dino_hub, open_clip_vit or timm_vit
     sha256: str = ""                      # pin of the weight file; empty until the first hook run records it
-    repo: str | None = None               # dino_hub: torch.hub repository (GitHub name with commit, or local folder)
+    repo: str | None = None               # dino_hub: torch.hub repository (GitHub name with commit)
+    code: Path | None = None              # dino_hub: local clone of the repository, used with `weights` (DINOv3)
     entry: str | None = None              # dino_hub: hub entry point
     arch: str | None = None               # open_clip_vit, timm_vit: architecture name
     pretrained: str | None = None         # open_clip_vit: pretrained tag
-    weights: str | None = None            # weight file, when not downloaded by the library
+    weights: Path | None = None           # weight file, when not downloaded by the library
     url: str | None = None                # where to download `weights` from when the file is missing; needs a sha256 pin
     random_init_seed: int | None = None   # timm_vit: build untrained with this seed
 

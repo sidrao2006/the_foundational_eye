@@ -21,7 +21,7 @@ class Server:
 
 
 def spec(path, sha256=PIN):
-    return ModelSpec(adapter="timm_vit", weights=str(path), url="https://example.org/w.pth", sha256=sha256)
+    return ModelSpec(adapter="timm_vit", weights=path, url="https://example.org/w.pth", sha256=sha256)
 
 
 def test_a_missing_file_is_downloaded_into_a_new_folder_and_no_partial_file_is_left(tmp_path):

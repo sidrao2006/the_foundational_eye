@@ -1,5 +1,5 @@
 run_name: study_v1
-runs_root: /data/iris_probe/runs
+runs_root: runs                    # relative to the repository; another place: machine.yaml
 seed: 0
 steps: [metrics, hypotheses, tables, figures]
 models: [dinov2_b14, dinov3_b16, clip_b16, mae_b16, augreg_b16, random_b16, dinov2_l14, dinov3_l16, openclip_l14, openvision_l14]

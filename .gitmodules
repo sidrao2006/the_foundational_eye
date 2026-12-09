@@ -1,3 +1,6 @@
 [submodule "third_party/OpenSourceIrisRecognition"]
 	path = third_party/OpenSourceIrisRecognition
 	url = https://github.com/CVRL/OpenSourceIrisRecognition
+[submodule "third_party/dinov3"]
+	path = third_party/dinov3
+	url = https://github.com/facebookresearch/dinov3

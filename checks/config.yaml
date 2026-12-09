@@ -1,5 +1,5 @@
 run_name: study_v1
-runs_root: /data/iris_probe/runs
+runs_root: runs                    # relative to the repository; another place: machine.yaml
 seed: 0
 steps: [unit]                       # one stage at a time, as the build order lists: unit, manifest, qc, splits, hooks, resources, smoke
 hooks:

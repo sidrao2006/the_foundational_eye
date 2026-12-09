@@ -47,11 +47,11 @@ def ensure_weight_file(spec: ModelSpec, fetch: Fetcher = download) -> None:
 
     The download goes to a .part file and is renamed only once its hash matches the pin, so a bad download never looks complete.
     """
-    if not spec.url or Path(spec.weights).exists():
+    if not spec.url or spec.weights.exists():
         return
     if not spec.sha256:
         raise ValueError(f"{spec.weights} has a url but no sha256 pin in probing/config.yaml")
-    path = Path(spec.weights)
+    path = spec.weights
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_name(path.name + ".part")
     fetch(spec.url, partial)

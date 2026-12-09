@@ -17,7 +17,7 @@ python3.14 -m venv .venv && source .venv/bin/activate
 pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cpu   # or the index of your CUDA version
 pip install -r requirements.txt
 pip install -e .                       # makes common, checks, ... importable from every run.py
-git submodule update --init third_party/OpenSourceIrisRecognition
+git submodule update --init third_party/OpenSourceIrisRecognition third_party/dinov3
 cp machine.example.yaml machine.yaml   # then edit: what differs on this computer (runs_root, datasets_root)
 ```
 

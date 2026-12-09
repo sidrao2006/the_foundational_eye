@@ -1,4 +1,7 @@
-# Copy to machine.yaml (not tracked by git) and edit: what differs between computers.
-runs_root: /data/iris_probe/runs
-# Per-package overrides go in a section named after the package folder, e.g.
-# dataprep: {...}
+# Copy to machine.yaml (not tracked by git) and edit: what differs between computers. Everything here is optional;
+# the defaults are folders inside the repository (runs/, datasets/, weights/).
+# runs_root: /path/to/runs
+# dataprep: {datasets_root: /path/to/datasets}
+# probing:
+#   models:
+#     dinov3_b16: {weights: /path/to/dinov3_vitb16.pth}

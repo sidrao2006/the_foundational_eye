@@ -18,7 +18,7 @@ class DinoHub(Adapter):
         self.n_prefix = 1 + (self.model.n_storage_tokens if self.is_v3 else self.model.num_register_tokens)
         self.grid = 224 // self.model.patch_size
         self.mean, self.std = IMAGENET_DEFAULT_MEAN, IMAGENET_DEFAULT_STD
-        self.weight_file = Path(spec.weights) if spec.weights else hub_checkpoint(spec.entry)
+        self.weight_file = spec.weights or hub_checkpoint(spec.entry)
 
     def embed(self, x: Tensor) -> Tensor:
         tokens = self.model.prepare_tokens_with_masks(x)
@@ -45,8 +45,8 @@ class DinoHub(Adapter):
 
 
 def load_hub_model(spec: ModelSpec):
-    if spec.weights:                                              # local clone and weight file (DINOv3)
-        return torch.hub.load(spec.repo, spec.entry, source="local", weights=spec.weights)
+    if spec.code:                                                 # local clone and weight file (DINOv3)
+        return torch.hub.load(str(spec.code), spec.entry, source="local", weights=str(spec.weights))
     return torch.hub.load(spec.repo, spec.entry, trust_repo=True)
 
 
