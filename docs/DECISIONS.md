@@ -14,6 +14,9 @@ The dataset confirmations wait until the pipeline runs end to end on the full da
 2. **Duplicates.** SHA-256 across all sources, first copy in config order kept. Confirm the counts and which datasets overlap once the full manifest exists.
 3. **Dataset issues deferred:** sensors of `iiitd_new_normal`, `livdet_2025` and `big_combined`; the `big_combined` subject proxy (`subject_from_prefix`);
    PAI naming across datasets; the shared `iiitd` subject namespace.
+   Two protocol consequences wait on it: P2 (unseen attack types) can leak a PAI across train and test when the same attack is spelled or sub-typed
+   differently, so it needs a PAI-name to family mapping; and P3 (cross-dataset) has train and test subjects in common because `iiitd_cli` shares subjects
+   with the other IIITD sets (one namespace), so shared-subject images may have to leave the training side.
 4. **Claude Doc update, after 1 to 3 are confirmed.** Study Overview wording ("Notre Dame's own quality check" and "SegNet-based" should read: nested U-Net,
    quality checks from the Notre Dame paper), circle checkpoint 027, and the Implementation Plan's environment paragraph (Python 3.14, torch 2.14.1 on CUDA 13.0,
    every backbone loaded from its Hugging Face repository through timm or open_clip).
@@ -41,3 +44,4 @@ The dataset confirmations wait until the pipeline runs end to end on the full da
 | For the `patches` readout, H1's "final block" is the last block with patch results. | Keeps the test defined if a config restricts patch probes. |
 | H3 rows store the task (`sensor`, `dataset`) in the `protocol` column; shuffled-label fits get a point estimate only. | The hypotheses table has no task column; H3 compares the real interval against the shuffle point. |
 | `torch.use_deterministic_algorithms(True)` in probing. | Reproducibility. |
+| A stopped probing run resumes only if the weights hash, the image count and a fingerprint of the probe settings, seed, images, splits and labels all match `state.json`. | Resuming after a change in any of them would mix blocks from two different runs; the error says to remove `state.json` to start over. |

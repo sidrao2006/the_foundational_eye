@@ -1,5 +1,7 @@
 """One rolling pass of one model: every block is computed once, probed, and its predecessor deleted."""
 
+import hashlib
+import json
 import logging
 import time
 from dataclasses import dataclass
@@ -9,6 +11,7 @@ import numpy as np
 import pandas as pd
 import torch
 
+from common.config import config_to_dict
 from common.io import read_json, read_parquet, write_array, write_json, write_parquet
 from common.paths import RunPaths, require
 from common.tables import included_images
@@ -60,7 +63,7 @@ def run_model(key: str, spec: ModelSpec, run: ModelRun, problem: Problem, config
     digest = check_weights(key, spec, adapter, logger)
     image_ids, n_images = pd.Index(problem.images.image_id), len(problem.images)
     prepare_features(run, adapter, image_ids)
-    state = load_state(run, digest, n_images)
+    state = load_state(run, digest, n_images, run_fingerprint(problem, config))
     files = crop_files(run.crops, problem.images)
     depths = {round(depth * adapter.n_blocks) for depth in config.mlp.all_patch_depths}
     for block in range(state["last_done_block"] + 1, adapter.n_blocks + 1):
@@ -117,14 +120,29 @@ def prepare_features(run: ModelRun, adapter: Adapter, image_ids: pd.Index) -> No
                                       shape=(adapter.n_blocks + 1, len(image_ids), adapter.width)).flush()
 
 
-def load_state(run: ModelRun, digest: str, n_images: int) -> dict:
-    """Where a stopped run resumes; a run on other weights or other images must not continue an old one."""
+def run_fingerprint(problem: Problem, config: ProbingConfig) -> str:
+    """What besides the weights decides a block's scores: probe settings, seed, images, splits and labels."""
+    digest = hashlib.sha256()
+    settings = {name: config_to_dict(getattr(config, name)) for name in ("logreg", "mlp", "probe_free")}
+    digest.update(json.dumps([settings, config.seed], sort_keys=True).encode())
+    digest.update("\n".join(problem.images.image_id.astype(str)).encode())
+    for split in problem.splits:
+        digest.update(f"{split.protocol}/{split.split_id}".encode())
+        for rows in (split.train, split.fit, split.val, split.test, *(split.shuffle[task] for task in sorted(split.shuffle))):
+            digest.update(np.ascontiguousarray(rows, dtype=np.int64).tobytes())
+    for task in sorted(problem.codes):
+        digest.update(np.ascontiguousarray(problem.codes[task], dtype=np.int64).tobytes())
+    return digest.hexdigest()
+
+
+def load_state(run: ModelRun, digest: str, n_images: int, fingerprint: str) -> dict:
+    """Where a stopped run resumes; a run on other weights, images, splits or probe settings must not continue an old one."""
     file = run.results / "state.json"
     if not file.exists():
-        return {"last_done_block": -1, "weights_sha256": digest, "n_images": n_images, "embedding_done": False}
+        return {"last_done_block": -1, "weights_sha256": digest, "n_images": n_images, "run_sha256": fingerprint, "embedding_done": False}
     state = read_json(file)
-    if state["weights_sha256"] != digest or state["n_images"] != n_images:
-        raise ValueError(f"{file} belongs to other weights or another image set; remove it to start over")
+    if (state["weights_sha256"], state["n_images"], state.get("run_sha256")) != (digest, n_images, fingerprint):
+        raise ValueError(f"{file} belongs to other weights, images, splits or probe settings; remove it to start over")
     return state
 
 

@@ -1,3 +1,4 @@
+import dataclasses
 import logging
 import shutil
 
@@ -108,3 +109,16 @@ def test_post_attention_run_probes_blocks_one_to_last_and_reads_other_tokens_tha
     assert not np.allclose(after_attention[3], output[3]) and np.allclose(after_attention[12] != 0, True)
     scores = read_parquet(run.results / "block_3" / "scores.parquet")
     assert set(scores.readout) == {"cls", "mean"}
+
+
+def test_a_changed_probe_setting_or_split_refuses_to_continue_an_old_run(tmp_path):
+    config, logger = tiny_config(tmp_path), logging.getLogger("t")
+    paths = tiny_run(tmp_path)
+    problem, run = load_problem(paths), main_run(paths, "tiny", 1.25)
+    run_model("tiny", config.models["tiny"], run, problem, config, logger)
+    changed_seed = dataclasses.replace(config, seed=config.seed + 1)
+    with pytest.raises(ValueError, match="remove it to start over"):
+        run_model("tiny", config.models["tiny"], run, problem, changed_seed, logger)
+    other_split = dataclasses.replace(problem, splits=[dataclasses.replace(problem.splits[0], test=problem.splits[0].test[:-1])] + problem.splits[1:])
+    with pytest.raises(ValueError, match="remove it to start over"):
+        run_model("tiny", config.models["tiny"], run, other_split, config, logger)
