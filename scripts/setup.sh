@@ -8,7 +8,7 @@ source .venv/bin/activate
 pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
 pip install -r requirements.txt
 pip install -e .
-git submodule update --init third_party/OpenSourceIrisRecognition third_party/dinov3
+git submodule update --init third_party/OpenSourceIrisRecognition
 
-echo "Done. By hand: put the DINOv3 B/16 file at weights/models/dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth (your own Meta link) and its SHA-256 in probing/config.yaml."
+echo "Done. Model weights download from Hugging Face on first use; nothing else is needed by hand."
 echo "Datasets and runs default to datasets/ and runs/ in this folder; other places go in machine.yaml (see machine.example.yaml)."

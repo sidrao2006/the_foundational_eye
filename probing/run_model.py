@@ -20,7 +20,7 @@ from probing.features import read_readouts, store_pool
 from probing.jobs import Problem, run_jobs
 from probing.loader import crop_batches
 from probing.rows import class_numbers, split_rows
-from probing.weights import ensure_weight_file, weights_sha256
+from probing.weights import weights_sha256
 
 EMBEDDING_BLOCK = -1
 
@@ -56,7 +56,6 @@ def crop_files(crops: Path, images: pd.DataFrame) -> list[Path]:
 def run_model(key: str, spec: ModelSpec, run: ModelRun, problem: Problem, config: ProbingConfig,
               logger: logging.Logger) -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    ensure_weight_file(spec)
     adapter = build_adapter(spec).to(device)
     digest = check_weights(key, spec, adapter, logger)
     image_ids, n_images = pd.Index(problem.images.image_id), len(problem.images)

@@ -2,15 +2,15 @@ run_name: study_v1
 runs_root: runs                    # relative to the repository; another place: machine.yaml
 seed: 0
 steps: [splits, models]               # end of study: [crop_ablation, metadata_probe]; optional: post_attention
-models:                               # run order; sha256 pins: from the publisher's file listing or a first hook run (dinov3_b16 awaits its file)
-  dinov2_b14:     {adapter: dino_hub, repo: 'facebookresearch/dinov2:7764ea0f912e53c92e82eb78a2a1631e92725fc8', entry: dinov2_vitb14_reg, sha256: '73182a088cf94833c94b1666d1c99e02fe87e2007bff57b564fb6206e25dba71'}
-  dinov3_b16:     {adapter: dino_hub, code: third_party/dinov3, entry: dinov3_vitb16, weights: weights/models/dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth}
+models:                               # run order; every weight file comes from Hugging Face and is pinned to the SHA-256 of that file in the repository's listing
+  dinov2_b14:     {adapter: timm_vit, arch: vit_base_patch14_reg4_dinov2.lvd142m, sha256: 'c24ecfb4a1d8ca79193f6b9efcffc461872a09ddac43a0931357e4802931a006'}
+  dinov3_b16:     {adapter: timm_vit, arch: vit_base_patch16_dinov3.lvd1689m, sha256: '1f9ed8a2378d65e24bb710ba522ac9fa7be4e036d7aefb4384ce022833926332'}
   clip_b16:       {adapter: open_clip_vit, arch: ViT-B-16-quickgelu, pretrained: openai, sha256: '4b8699299b1e8997753c64b052ba32031449d5d853f55a039148560ee02b820f'}
-  mae_b16:        {adapter: timm_vit, arch: vit_base_patch16_224, weights: weights/models/mae_pretrain_vit_base.pth, url: 'https://dl.fbaipublicfiles.com/mae/pretrain/mae_pretrain_vit_base.pth', sha256: 'aec5f0b68e5f3193a00b07bc65a37440db549c15b36b8bea242606cc40c4bc5d'}
+  mae_b16:        {adapter: timm_vit, arch: vit_base_patch16_224.mae, sha256: '78f46071f3e02ef39b9686a54c69b2f36c9d7f2c57f3ea5ca9ffc2d62ce4c3ba'}
   augreg_b16:     {adapter: timm_vit, arch: vit_base_patch16_224.augreg_in21k_ft_in1k, sha256: 'c401d219603ac3e20b6373c7b198c78d3a733f80b755d148bda3bc320ae69800'}
   random_b16:     {adapter: timm_vit, arch: vit_base_patch16_224, random_init_seed: 0, sha256: 'untrained:c611da3d6ea9d76bcea6a9f52a645e5fe842158b7d3b7c58db20a4683bbf9e1b'}
-  dinov2_l14:     {adapter: dino_hub, repo: 'facebookresearch/dinov2:7764ea0f912e53c92e82eb78a2a1631e92725fc8', entry: dinov2_vitl14_reg, sha256: '36e4deffbaef061a2576705b0c36f93621e2ae20bf6274694821b0b492551b51'}
-  dinov3_l16:     {adapter: dino_hub, code: third_party/dinov3, entry: dinov3_vitl16, weights: weights/models/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth, url: 'https://drive.google.com/uc?id=178DxWXFKTejJD4zS2cLtHJ_PqY6BwcLU', sha256: '8aa4cbddda325040fc78db2c272754af6ebe8ff2c55f6ec4f1964d8890f66035'}
+  dinov2_l14:     {adapter: timm_vit, arch: vit_large_patch14_reg4_dinov2.lvd142m, sha256: 'c893d72294d4c327e631ff92f428dbc14c4f93cb5581b6c5f9d89bb5d17def27'}
+  dinov3_l16:     {adapter: timm_vit, arch: vit_large_patch16_dinov3.lvd1689m, sha256: '45172f209c9583c40538afc26b60a07033e6fcc2e8c30228338e6b2e932e7941'}
   openclip_l14:   {adapter: open_clip_vit, arch: ViT-L-14, pretrained: laion2b_s32b_b82k, sha256: '7d129ed747e0ed53e82dfcc140382b51be66b56e6a9bdc3258afd2846e3bb019'}
   openvision_l14: {adapter: open_clip_vit, arch: 'hf-hub:UCSC-VLAA/openvision-vit-large-patch14-224', sha256: 'ae6aa4009b3292bda578899c966ddf1cb9e783541b0fea520f80b150866d538a'}
 splits: {p1_folds: 5, p2_bona_fide_test_share: 0.2, mlp_val_share: 0.2}

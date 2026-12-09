@@ -16,16 +16,15 @@ The dataset confirmations wait until the pipeline runs end to end on the full da
    PAI naming across datasets; the shared `iiitd` subject namespace.
 4. **Claude Doc update, after 1 to 3 are confirmed.** Study Overview wording ("Notre Dame's own quality check" and "SegNet-based" should read: nested U-Net,
    quality checks from the Notre Dame paper), circle checkpoint 027, and the Implementation Plan's environment paragraph (Python 3.14, torch 2.14.1 on CUDA 13.0,
-   MAE B/16 and DINOv3 L/16 downloaded by the pipeline).
+   every backbone loaded from its Hugging Face repository through timm or open_clip).
 
 ## To do or verify
 
-* DINOv3 B/16: download with your own link and put its SHA-256 in `probing/config.yaml`.
 * Full `crops` run: segmentation failure rates by dataset and PAI, then the QC contact sheets (`checks qc`) to look at.
 * On the GPU: hooks for the L-size models, resources, smoke, the main runs; `torch.use_deterministic_algorithms(True)` may raise on a CUDA operation
   (the error names it; handled in `common/seeding.py`); L-BFGS at `tol_grad` 1e-6 in float32 may stop at `max_iter` (check the `converged` share in `fits.parquet`).
-* Not run for real: the DINOv2 hub loads and the CLIP, OpenCLIP and OpenVision loads on the new torch (their pins match the Hugging Face listing),
-  `analysis` on real scores.
+* Hook checks 1b to 1f ran on random input for DINOv2 B/14, DINOv3 L/16 and MAE B/16 (all exactly equal); the other models and the real-image `hooks` stage are still to run.
+  `analysis` on real scores has not run.
 
 ## Implementation choices not in the plan
 
@@ -33,7 +32,8 @@ The dataset confirmations wait until the pipeline runs end to end on the full da
 |---|---|
 | Segmenter: Notre Dame HDBIF `irisRecognition`, used only to find the circles; the mask net serves the failure check. Failure rule (the paper's quality checks, 640 × 480 frame): pupil r ≥ 12, iris r ≥ 16, pupil/iris 0.1 to 0.8, centre offset ≤ 0.5 iris r, mask pixels ≥ 0.1 of the area between the circles. | The study needs a crop, not an iris code. |
 | Circle network `resnet18-027-…` (the HDBIF Drive folder's), not the `1543` file the Notre Dame cfg names. | Higher validation IoU in its file name; the owner's spot check favoured it; the two agree to a median 2.5 px on 35 sample images. |
-| Segmenter weights fetched by Drive file id into git-ignored `weights/segmenter/`, each checked against a pinned SHA-256; the unused BSIF filter is not loaded. MAE B/16 and DINOv3 L/16 are fetched the same way by `probing`. | The weights are not in the Notre Dame repo; a swapped or truncated file would go unnoticed. |
+| Segmenter weights fetched by Drive file id into git-ignored `weights/segmenter/`, each checked against a pinned SHA-256; the unused BSIF filter is not loaded. | The weights are not in the Notre Dame repo; a swapped or truncated file would go unnoticed. |
+| Every backbone comes from a Hugging Face repository, pinned to the SHA-256 the repository lists: timm's `vit_base_patch14_reg4_dinov2.lvd142m`, `vit_large_patch14_reg4_dinov2.lvd142m`, `vit_base_patch16_dinov3.lvd1689m`, `vit_large_patch16_dinov3.lvd1689m`, `vit_base_patch16_224.mae`, `vit_base_patch16_224.augreg_in21k_ft_in1k`; `timm/vit_base_patch16_clip_224.openai` (OpenAI CLIP), `laion/CLIP-ViT-L-14-laion2B-s32B-b82K`, `UCSC-VLAA/openvision-vit-large-patch14-224`. | One source with published file hashes, no gated downloads, no personal links. Against Meta's own files: MAE has identical tensors, DINOv2 B/14 identical outputs, DINOv3 L/16 outputs within 3e-3 (max abs, on scale 0.2) from implementation details. |
 | One bicubic resize from the original to 224 px, grey 127 padding by whole pixels. | One resampling step keeps the crop's frequency content the same for every dataset. |
 | Logistic probe follows scikit-learn's convention (balanced weights, L-BFGS strong Wolfe, standardisation folded in); matches scikit-learn to about 4e-6. | PyTorch has no logistic regression solver; a reference to check against. |
 | OpenAI CLIP uses `ViT-B-16-quickgelu`. | Plain GELU gave a silent mismatch with the OpenAI weights. |

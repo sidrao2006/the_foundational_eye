@@ -13,11 +13,6 @@ PyYAML==6.0.4
 timm==1.0.32
 torch==2.14.1
 torchvision==0.29.1
-# imported by Meta's DINOv3 repository when it is loaded through torch.hub
-torchmetrics==1.9.0
-omegaconf==2.4.0
 ftfy==6.3.1
 regex==2026.12.6
-termcolor==3.4.0
-submitit==1.5.4
 scikit-learn==1.9.1

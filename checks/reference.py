@@ -10,7 +10,6 @@ from torch import Tensor, nn
 from torchvision import transforms
 
 from probing.adapters.base import Adapter
-from probing.adapters.dino_hub import DinoHub
 from probing.adapters.open_clip_vit import OpenClipViT
 from probing.adapters.timm_vit import TimmViT
 from probing.config import ModelSpec
@@ -25,18 +24,15 @@ def library_normalisation(adapter: Adapter, spec: ModelSpec) -> transforms.Norma
     if isinstance(adapter, OpenClipViT):
         _, _, preprocess = open_clip.create_model_and_transforms(spec.arch, pretrained=spec.pretrained)
         return next(t for t in preprocess.transforms if isinstance(t, transforms.Normalize))
-    if isinstance(adapter, TimmViT) and spec.weights is None and spec.random_init_seed is None:
+    if isinstance(adapter, TimmViT) and spec.random_init_seed is None:
         config = adapter.model.pretrained_cfg
         return transforms.Normalize(config["mean"], config["std"])
-    return transforms.Normalize(IMAGENET_DEFAULT_MEAN, IMAGENET_DEFAULT_STD)   # DINO and MAE publish ImageNet statistics
+    return transforms.Normalize(IMAGENET_DEFAULT_MEAN, IMAGENET_DEFAULT_STD)   # the untrained control uses ImageNet statistics
 
 
 def intermediates(adapter: Adapter, x: Tensor) -> list[tuple[Tensor, Tensor]]:
     """(CLS, patch tokens) after every block, normalised by the final norm, from the library's own function."""
     model = adapter.model
-    if isinstance(adapter, DinoHub):
-        outputs = model.get_intermediate_layers(x, n=adapter.n_blocks, norm=True, return_class_token=True)
-        return [(cls, patches) for patches, cls in outputs]
     if isinstance(adapter, TimmViT):
         outputs = model.forward_intermediates(x, indices=adapter.n_blocks, norm=True, return_prefix_tokens=True,
                                               intermediates_only=True, output_fmt="NLC")
@@ -58,8 +54,8 @@ def first_block_input(adapter: Adapter, x: Tensor) -> Tensor:
 
 
 def official_output(adapter: Adapter, x: Tensor) -> Tensor:
-    """The pooled output of the official forward pass: the final-normed CLS token for DINO and timm models."""
-    return adapter.model.encode_image(x) if isinstance(adapter, OpenClipViT) else adapter.model(x)
+    """The library's own output: the image embedding for the CLIP family, else the final-normed CLS token of timm's forward_features."""
+    return adapter.model.encode_image(x) if isinstance(adapter, OpenClipViT) else adapter.model.forward_features(x)[:, 0]
 
 
 def assembled_embedding(adapter: Adapter, tokens: Tensor) -> Tensor:
@@ -77,7 +73,7 @@ def after_mlp_branch(adapter: Adapter, i: int, tokens: Tensor) -> Tensor:
     block = block_modules(adapter)[i - 1]
     if isinstance(adapter, OpenClipViT):
         return tokens + block.ls_2(block.mlp(block.ln_2(tokens)))
-    return tokens + block.ls2(block.mlp(block.norm2(tokens)))
+    return tokens + (block.gamma_2 * block.mlp(block.norm2(tokens)) if adapter.is_eva else block.ls2(block.mlp(block.norm2(tokens))))
 
 
 def stochastic_modules_inactive(adapter: Adapter) -> bool:
