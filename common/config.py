@@ -1,6 +1,7 @@
 """Load a package's config.yaml into frozen dataclasses, rejecting unknown or missing keys."""
 
 import dataclasses
+import os
 import types
 import typing
 from pathlib import Path
@@ -10,6 +11,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MACHINE_FILE = REPO_ROOT / "machine.yaml"
+STEPS_VARIABLE = "IRIS_STEPS"
 
 ConfigT = TypeVar("ConfigT")
 
@@ -29,9 +31,10 @@ class RunSettings:
 
 
 def load_config(config_file: Path, config_type: type[ConfigT]) -> ConfigT:
-    """Read config_file, apply this machine's overrides, and build config_type from it."""
-    raw = _read_yaml(config_file)
-    raw = _merged(raw, _machine_overrides(package=config_file.parent.name))
+    """Read config_file, apply this machine's overrides and the IRIS_STEPS variable, and build config_type from it."""
+    package = config_file.parent.name
+    raw = _merged(_read_yaml(config_file), _machine_overrides(package))
+    raw = _merged(raw, _steps_override(package))
     return _build(config_type, raw, config_type.__name__)
 
 
@@ -65,6 +68,12 @@ def _machine_overrides(package: str) -> dict[str, Any]:
         raise ConfigError(f"{MACHINE_FILE}: unknown keys {stray}; use runs_root or a section per package")
     shared = {"runs_root": machine["runs_root"]} if "runs_root" in machine else {}
     return {**shared, **machine.get(package, {})}
+
+
+def _steps_override(package: str) -> dict[str, Any]:
+    """IRIS_STEPS=<package>:<step>,<step> replaces `steps` of that one package for a single run, so config.yaml is not edited per stage."""
+    name, _, steps = os.environ.get(STEPS_VARIABLE, "").partition(":")
+    return {"steps": steps.split(",")} if name == package and steps else {}
 
 
 def _build(target: Any, value: Any, where: str) -> Any:

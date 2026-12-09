@@ -13,6 +13,16 @@ UNTRAINED = "untrained"
 Fetcher = Callable[[str, Path], None]   # (url, where to write it)
 
 
+def download(url: str, path: Path) -> None:
+    """A Google Drive link goes through gdown (large files need its confirmation step); any other url through urllib."""
+    if "drive.google.com" in url:
+        import gdown
+
+        gdown.download(url, str(path), quiet=False, use_cookies=False)
+    else:
+        urlretrieve(url, path)
+
+
 def file_sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as file:
@@ -32,7 +42,7 @@ def weights_sha256(adapter: Adapter) -> str:
     return f"{UNTRAINED}:{digest.hexdigest()}"
 
 
-def ensure_weight_file(spec: ModelSpec, fetch: Fetcher = lambda url, path: urlretrieve(url, path)) -> None:
+def ensure_weight_file(spec: ModelSpec, fetch: Fetcher = download) -> None:
     """Download the weight file of a model that names a url and does not have it yet; an existing file is left to the pin check of the run.
 
     The download goes to a .part file and is renamed only once its hash matches the pin, so a bad download never looks complete.

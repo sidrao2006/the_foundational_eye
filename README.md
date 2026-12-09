@@ -7,26 +7,24 @@ and a separate `checks` package. Each package is configured only by its own `con
 
 ## Setup (once per computer)
 
-```
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt     # on the GPU workstation, first install torch and torchvision from the CUDA 13.0 index (below)
-pip install -e .                    # makes common, checks, ... importable from every run.py
-cp machine.example.yaml machine.yaml   # then edit: what differs on this computer (runs_root)
-```
+GPU workstation (Linux, CUDA 13.0): `scripts/setup.sh`, then `docs/RUNBOOK.md`. `requirements.txt` pins every package and was tested on
+Python 3.14; torch 2.14.1 is the newest with a CUDA 13.0 build for Python 3.14 (2.15 ships CUDA 13.2 only).
 
-`requirements.txt` pins every package; it was tested on Python 3.14. On the workstation (CUDA 13.0) install the CUDA build of
-torch and torchvision first; 2.14.1 is the newest torch with a CUDA 13.0 build for Python 3.14 (2.15 ships CUDA 13.2 only):
+Any other computer:
 
 ```
-pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
+python3.14 -m venv .venv && source .venv/bin/activate
+pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cpu   # or the index of your CUDA version
+pip install -r requirements.txt
+pip install -e .                       # makes common, checks, ... importable from every run.py
+git submodule update --init third_party/OpenSourceIrisRecognition
+cp machine.example.yaml machine.yaml   # then edit: what differs on this computer (runs_root, datasets_root)
 ```
-
-Another driver needs another index (`nvidia-smi` shows the supported CUDA version).
 
 ## Check the setup
 
 ```
-python checks/run.py        # steps: [unit] in checks/config.yaml; writes runs/<run_name>/checks/unit.txt
+scripts/stage.sh unit     # writes runs/<run_name>/checks/unit.txt (without the venv: python checks/run.py)
 ```
 
 The first lines of the console output (and `logs/checks_<time>.log`) show the git commit, installed package
@@ -50,5 +48,12 @@ versions and whether a GPU is visible.
 | `analysis` | built; verified end to end on a synthetic tiny study (`analysis/README.md`) |
 | `checks` | unit, manifest, qc, splits, hooks, resources, smoke built (`checks/README.md`); GPU stages pending |
 
-See `docs/ARCHITECTURE.md` (how the pieces fit), `docs/DECISIONS.md` (what was settled and what is open) and
-`docs/RUNBOOK.md` (exact commands for the workstation).
+The design and architecture are in the claude.ai Doc (Study Overview, Study Design Discussion, Implementation Plan).
+`docs/DECISIONS.md` lists what is pending and the implementation choices the plan does not cover; `docs/RUNBOOK.md` has the commands for the workstation.
+
+## Working rules
+
+* The datasets never leave the owner's computer. An assistant may run scripts on it and look at counts, header fields, hashes and statistics only, never at images;
+  the QC contact sheets (`checks qc`) are for the owner to look at.
+* Code is clean, concise and self-explanatory with few comments; each package is configured only by its own YAML and run with `python <package>/run.py`.
+* Commits are signed off (`git commit -s`) as Aneesh Rao <sidrao2006@gmail.com> with no assistant co-author line; the owner runs `git push`.
