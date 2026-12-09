@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+MAIN_CROP_FACTOR = 1.25      # the crops every model is probed on; equals crop.factor in preprocess/config.yaml (checks/unit/test_paths.py)
+
 
 @dataclass(frozen=True)
 class RunPaths:

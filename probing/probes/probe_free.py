@@ -38,7 +38,6 @@ def cosine_silhouette(x: Tensor, labels: Tensor) -> float:
     sums = torch.stack([unit[labels == label].sum(dim=0) for label in (0, 1)])
     sizes = torch.stack([(labels == label).sum() for label in (0, 1)]).float()
     own, other = labels.long(), 1 - labels.long()
-    rows = torch.arange(len(unit), device=unit.device)
     within = 1 - ((unit * sums[own]).sum(dim=1) - 1) / (sizes[own] - 1)    # exclude the image itself
     between = 1 - (unit * sums[other]).sum(dim=1) / sizes[other]
     return float(((between - within) / torch.maximum(within, between)).mean())

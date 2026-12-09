@@ -4,7 +4,6 @@ Only checks call these functions; the adapters never do. Everything here reaches
 """
 
 import open_clip
-import torch
 from timm.data import IMAGENET_DEFAULT_MEAN, IMAGENET_DEFAULT_STD
 from torch import Tensor, nn
 from torchvision import transforms

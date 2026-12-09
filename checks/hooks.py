@@ -16,7 +16,7 @@ from checks import reference
 from checks.config import ChecksConfig
 from common.config import REPO_ROOT, load_config
 from common.io import read_array, read_parquet, write_parquet
-from common.paths import RunPaths, require
+from common.paths import MAIN_CROP_FACTOR, RunPaths, require
 from common.tables import included_images
 from probing.adapters.open_clip_vit import OpenClipViT
 from probing.adapters.registry import build_adapter
@@ -26,15 +26,13 @@ from probing.loader import crop_batches
 from probing.run_model import crop_files
 from probing.weights import weights_sha256
 
-CROP_FACTOR = 1.25
-
 
 def check_hooks(config: ChecksConfig, paths: RunPaths) -> bool:
     """Run hook checks 1a to 3 for every model in checks/config.yaml; one record file per model under sanity/."""
     require(paths.manifest)
     probing = load_config(REPO_ROOT / "probing" / "config.yaml", ProbingConfig)
     batch = sanity_batch(paths, config.hooks.sanity_images, config.seed)
-    files = crop_files(paths.crops(CROP_FACTOR), batch)
+    files = crop_files(paths.crops(MAIN_CROP_FACTOR), batch)
     passed = True
     for key in config.hooks.models:
         table = pd.DataFrame(hook_records(probing.models[key], files, config))

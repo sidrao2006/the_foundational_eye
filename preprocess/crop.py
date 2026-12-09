@@ -22,7 +22,7 @@ def crop_iris(pixels: np.ndarray, iris: Circle, factor: float, pad_value: int, o
     side = factor * 2 * radius
     left, top = x - side / 2, y - side / 2
     height, width = pixels.shape
-    pad_fraction = 1 - _overlap(left, top, side, width, height) / side**2
+    pad_fraction = max(0.0, 1 - _overlap(left, top, side, width, height) / side**2)
     padded, box = _pad_to_contain(pixels, (left, top, left + side, top + side), pad_value)
     resized = padded.resize((out_size, out_size), Image.Resampling.BICUBIC, box=box)
     return Crop(np.asarray(resized), side, out_size / side, pad_fraction)

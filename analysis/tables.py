@@ -9,7 +9,6 @@ from analysis.config import AnalysisConfig
 from analysis.exhibits import MAIN, PROTOCOL_SET, select
 from common.io import read_parquet, write_text
 from common.paths import RunPaths, require
-from common.tables import included_images
 
 READOUTS = ("cls", "mean", "patches")
 

@@ -7,14 +7,12 @@ from pathlib import Path
 
 from common.config import load_config
 from common.logging import start_run
-from common.paths import RunPaths
+from common.paths import MAIN_CROP_FACTOR, RunPaths
 from common.seeding import seed_everything
 from probing.config import ProbingConfig
 from probing.metadata import run_metadata_probe
 from probing.run_model import ModelRun, load_problem, main_run, run_model
 from probing.splits import run_splits
-
-MAIN_CROP_FACTOR = 1.25
 
 
 def run_models(config: ProbingConfig, paths: RunPaths, logger: logging.Logger) -> None:

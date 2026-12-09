@@ -25,9 +25,8 @@ def decode_image(path: Path) -> Decoded:
     """Greyscale pixels and image statistics; colour images whose channels differ are not NIR and are not decoded."""
     try:
         with Image.open(path) as image:
-            image = ImageOps.exif_transpose(image)
-            quality = estimate_jpeg_quality(image.quantization[0]) if image.format == "JPEG" else None
-            return _to_grey(image, quality)
+            quality = estimate_jpeg_quality(image.quantization[0]) if image.format == "JPEG" else None   # the transposed copy has no format or tables
+            return _to_grey(ImageOps.exif_transpose(image), quality)
     except Exception:  # whatever the reason, the file cannot be used
         return Decoded("unreadable", None)
 

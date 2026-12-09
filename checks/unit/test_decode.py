@@ -32,3 +32,16 @@ def test_deep_and_other_modes_and_unreadable_files(save, tmp_path):
     assert palette.status == "ok" and palette.flags == ("mode_converted_P",)
     (tmp_path / "broken.png").write_bytes(b"not an image")
     assert decode_image(tmp_path / "broken.png").status == "unreadable"
+
+
+
+def test_jpeg_quality_survives_the_exif_rotation(tmp_path):
+    image = Image.fromarray(np.tile(np.arange(64, dtype=np.uint8), (32, 1)))
+    exif = Image.Exif()
+    exif[0x0112] = 6                                                  # "rotate 90 degrees": decode_image transposes the pixels
+    image.save(tmp_path / "rotated.jpg", quality=90, exif=exif)
+    image.save(tmp_path / "upright.jpg", quality=90)
+    rotated, upright = decode_image(tmp_path / "rotated.jpg"), decode_image(tmp_path / "upright.jpg")
+    assert rotated.status == "ok" and rotated.pixels.shape == (64, 32)
+    assert upright.stats["jpeg_quality"] == pytest.approx(90, abs=2)
+    assert rotated.stats["jpeg_quality"] == upright.stats["jpeg_quality"]   # was None before the fix: the transposed copy has no tables

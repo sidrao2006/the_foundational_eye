@@ -11,7 +11,7 @@ import pandas as pd
 from checks.config import ChecksConfig
 from common.config import REPO_ROOT, load_config
 from common.io import read_parquet, write_parquet
-from common.paths import RunPaths, require
+from common.paths import MAIN_CROP_FACTOR, RunPaths, require
 from common.tables import included_images
 from probing import run_model as engine
 from probing.config import ProbingConfig
@@ -19,12 +19,11 @@ from probing.jobs import Problem
 from probing.rows import class_numbers, split_rows
 from probing.splits import build_splits
 
-CROP_FACTOR = 1.25
 STOP_AFTER = 6
 
 
 def check_smoke(config: ChecksConfig, paths: RunPaths) -> bool:
-    require(paths.manifest, paths.crops(CROP_FACTOR))
+    require(paths.manifest, paths.crops(MAIN_CROP_FACTOR))
     probing = load_config(REPO_ROOT / "probing" / "config.yaml", ProbingConfig)
     logger = logging.getLogger("smoke")
     images = stratified(included_images(read_parquet(paths.manifest)), config.smoke.images, config.seed)
@@ -32,7 +31,7 @@ def check_smoke(config: ChecksConfig, paths: RunPaths) -> bool:
     problem = small_problem(images, splits)
     key, spec = config.smoke.model, probing.models[config.smoke.model]
     smoke = paths.checks / "smoke"
-    whole, stopped = (engine.ModelRun(paths.crops(CROP_FACTOR), smoke / name / "features", smoke / name / "results",
+    whole, stopped = (engine.ModelRun(paths.crops(MAIN_CROP_FACTOR), smoke / name / "features", smoke / name / "results",
                                       ("cls", "mean", "patches")) for name in ("whole", "stopped"))
     engine.run_model(key, spec, whole, problem, probing, logger)
     resumed_identical = run_stopped_and_resumed(key, spec, stopped, problem, probing, logger, whole)

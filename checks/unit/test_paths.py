@@ -1,8 +1,10 @@
 from pathlib import Path
 
 import pytest
+import yaml
 
-from common.paths import RunPaths, require
+from common.config import REPO_ROOT
+from common.paths import MAIN_CROP_FACTOR, RunPaths, require
 
 
 def test_run_paths_follow_the_run_layout():
@@ -18,3 +20,8 @@ def test_require_names_the_missing_inputs(tmp_path):
     require(existing)
     with pytest.raises(FileNotFoundError, match="missing.txt"):
         require(existing, tmp_path / "missing.txt")
+
+
+def test_main_crop_factor_matches_the_preprocess_config():
+    settings = yaml.safe_load((REPO_ROOT / "preprocess" / "config.yaml").read_text())
+    assert settings["crop"]["factor"] == MAIN_CROP_FACTOR

@@ -7,10 +7,9 @@ import pandas as pd
 import torch
 from torch import Tensor
 
-from common.io import write_parquet
-from common.paths import RunPaths
+from common.paths import MAIN_CROP_FACTOR, RunPaths
 from probing.config import ProbingConfig
-from probing.jobs import BlockResult, Problem, Run
+from probing.jobs import BlockResult, Run
 from probing.results import ScoreTable
 from probing.run_model import load_problem, save_block, ModelRun
 
@@ -25,7 +24,7 @@ def run_metadata_probe(config: ProbingConfig, paths: RunPaths, logger: logging.L
     image_ids = pd.Index(problem.images.image_id)
     run = Run(0, problem, config, device, BlockResult(ScoreTable(image_ids, 0)), logger)
     run.logreg_task("metadata", x, "pad", problem.splits, "all")
-    target = ModelRun(paths.crops(1.25), paths.metadata_results, paths.metadata_results, ("metadata",))
+    target = ModelRun(paths.crops(MAIN_CROP_FACTOR), paths.metadata_results, paths.metadata_results, ("metadata",))
     save_block(target, 0, run.result)
     logger.info("metadata probe done: %d feature columns", x.shape[1])
 

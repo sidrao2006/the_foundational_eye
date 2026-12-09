@@ -2,7 +2,6 @@ import logging
 
 import numpy as np
 import pandas as pd
-import pytest
 from PIL import Image
 
 from common.io import read_parquet
