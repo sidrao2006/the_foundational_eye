@@ -42,15 +42,15 @@ def check_smoke(config: ChecksConfig, paths: RunPaths) -> bool:
 
 
 def stratified(images: pd.DataFrame, size: int, seed: int, per_subject: int) -> pd.DataFrame:
-    """size images spread evenly over dataset x class cells, with at most per_subject random images from each chosen subject."""
+    """size images spread evenly over dataset x class cells, with at most per_subject random images of a subject in each cell."""
     rng = np.random.default_rng(seed)
-    rows_of = images.groupby("subject").indices
-    pools = [list(rng.permutation(pool)) for pool in images.groupby(["dataset", "label"]).subject.unique()]
+    rows_of = images.groupby(["dataset", "label", "subject"]).indices
+    pools = [(cell, list(rng.permutation(subjects))) for cell, subjects in images.groupby(["dataset", "label"]).subject.unique().items()]
     picked: list[int] = []
-    while len(picked) < size and any(pools):
-        for pool in pools:
+    while len(picked) < size and any(pool for _, pool in pools):
+        for (dataset, label), pool in pools:
             if pool and len(picked) < size:
-                rows = rng.permutation(rows_of[pool.pop()])[: min(per_subject, size - len(picked))]
+                rows = rng.permutation(rows_of[(dataset, label, pool.pop())])[: min(per_subject, size - len(picked))]
                 picked.extend(rows.tolist())
     return images.iloc[sorted(picked)].reset_index(drop=True)
 

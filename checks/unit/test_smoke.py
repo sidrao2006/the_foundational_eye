@@ -10,3 +10,10 @@ def test_sample_takes_at_most_a_few_images_from_each_subject_across_dataset_and_
     assert len(sample) == 20 and sample.groupby("subject").size().max() <= 2 and sample.subject.nunique() >= 10
     per_cell = sample.groupby(["dataset", "label"]).size()
     assert len(per_cell) == 4 and per_cell.between(4, 6).all()          # cells are visited in turn, one subject at a time
+
+
+def test_a_subject_in_two_cells_never_puts_an_image_in_the_sample_twice():
+    images = pd.DataFrame({"image_id": [f"i{n}" for n in range(40)], "dataset": ["a"] * 20 + ["b"] * 20,
+                           "label": [0, 1] * 20, "subject": ["shared"] * 40})     # one subject over four cells
+    sample = stratified(images, size=40, seed=0, per_subject=10)
+    assert len(sample) == 40 and sample.image_id.is_unique
