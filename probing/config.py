@@ -45,6 +45,7 @@ class MlpSettings:
     plateau_patience: int
     plateau_factor: float
     seeds: tuple[int, ...]
+    protocols: tuple[str, ...]            # protocols whose PAD splits get an MLP
     all_patch_depths: tuple[float, ...]   # relative depths at which the all-patch MLP is run
 
 

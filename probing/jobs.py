@@ -120,19 +120,20 @@ class Run:
     # ----- MLP -----
 
     def mlp(self, readout: str, x: Tensor) -> None:
-        settings = self.config.mlp
-        for split in self.problem.splits:
+        """The MLP of every seed on the PAD splits of P1 and P2, trained together."""
+        settings, chunk_rows = self.config.mlp, self.config.logreg.chunk_rows
+        for split in [s for s in self.problem.splits if s.protocol in settings.protocols]:
             fit_rows, val_rows, test = self.rows(split.fit), self.rows(split.val), split.test
-            standard = standardiser(x, fit_rows, self.config.logreg.chunk_rows)
-            for seed in settings.seeds:
-                began = time.perf_counter()
-                fit = fit_mlp(x, self.labels["pad"], fit_rows, val_rows, settings, seed, standard)
-                score = fit.attack_probability(x, self.rows(test), self.config.logreg.chunk_rows).cpu().numpy()
-                self.result.scores.add(test, score, (score >= 0.5).astype(np.int16), self.problem.codes["pad"][test], seed,
+            began = time.perf_counter()
+            fits = fit_mlp(x, self.labels["pad"], fit_rows, val_rows, settings, settings.seeds, standardiser(x, fit_rows, chunk_rows))
+            scores = fits.attack_probability(x, self.rows(test), chunk_rows).cpu().numpy()
+            seconds = (time.perf_counter() - began) / len(settings.seeds)
+            for k, seed in enumerate(settings.seeds):
+                self.result.scores.add(test, scores[k], (scores[k] >= 0.5).astype(np.int16), self.problem.codes["pad"][test], seed,
                                        readout=readout, task="pad", subset="all", probe="mlp", protocol=split.protocol,
                                        split_id=split.split_id, control=REAL)
                 self.record_fit(readout, "pad", "all", "mlp", split, REAL, seed, None, n_train=len(split.fit),
-                                best_epoch=fit.best_epoch, val_loss=fit.val_loss, seconds=time.perf_counter() - began)
+                                best_epoch=fits.best_epoch[k], val_loss=fits.val_loss[k], seconds=seconds)
 
     def record_fit(self, readout, task, subset, probe, split, control, seed, cell, **values) -> None:
         self.result.fits.append({"block": self.block, "readout": readout, "task": task, "subset": subset, "probe": probe,

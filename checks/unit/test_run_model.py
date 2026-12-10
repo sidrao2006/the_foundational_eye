@@ -22,7 +22,7 @@ def tiny_config(tmp_path) -> ProbingConfig:
         run_name="t", runs_root=tmp_path, seed=0, steps=("models",), models={"tiny": spec},
         splits=SplitSettings(2, 0.5, 0.25), extraction=ExtractionSettings(batch_size=8, loader_workers=0),
         logreg=LogregSettings(c_grid=(0.01, 1.0), max_iter=20, history=5, tol_grad=1e-6, chunk_rows=16),
-        mlp=MlpSettings(hidden=4, lr=0.01, batch=8, max_epochs=2, plateau_patience=2, plateau_factor=0.1, seeds=(0, 1),
+        mlp=MlpSettings(hidden=4, lr=0.01, batch=8, max_epochs=2, plateau_patience=2, plateau_factor=0.1, seeds=(0, 1), protocols=("P1", "P2"),
                         all_patch_depths=(0.5,)),
         crop_ablation=CropAblationSettings((), ()), post_attention=PostAttentionSettings(None))
 
@@ -61,6 +61,8 @@ def test_run_model_writes_every_table_and_deletes_buffers(tmp_path):
     scores = read_parquet(run.results / "block_12" / "scores.parquet")
     assert {"logreg", "mlp"} == set(scores.probe) and {"pad", "sensor", "dataset"} <= set(scores.task)
     assert set(scores.control) == {"real", "shuffle"} and (scores.subset == "single_sensor").any()
+    mlp = scores[scores.probe == "mlp"]
+    assert set(mlp.protocol) <= {"P1", "P2"} and set(mlp.seed) == {0, 1} and set(mlp.control) == {"real"}
     p1 = scores[(scores.protocol == "P1") & (scores.subset == "all") & (scores.probe == "logreg") & (scores.task == "pad")
                 & (scores.readout == "cls") & (scores.control == "real")]
     assert sorted(p1.image_id.astype(str)) == sorted(problem.images.image_id)      # every image tested exactly once
