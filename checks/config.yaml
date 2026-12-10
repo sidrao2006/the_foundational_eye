@@ -9,7 +9,7 @@ hooks:
   input_tolerance: 1.0e-6
   tolerance: 1.0e-5
 resources:
-  models: [dinov2_b14]
+  models: [dinov2_b14, dinov2_l14]      # dinov2_l14 has the largest all-patch matrix
   gpu_fraction: 0.85
 smoke: {model: dinov2_b14, images: 300, images_per_subject: 5}
 qc: {images_per_cell: 50, failures_per_cell: 10, thumbnail: 160, columns: 10}

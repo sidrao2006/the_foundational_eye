@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import time
+from functools import partial
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -19,7 +20,7 @@ from probing.adapters.base import Adapter
 from probing.adapters.registry import build_adapter
 from probing.buffer import block_path, write_block
 from probing.config import ModelSpec, ProbingConfig
-from probing.features import read_readouts, store_pool
+from probing.features import Readouts, store_pool
 from probing.jobs import Problem, run_jobs
 from probing.loader import crop_batches
 from probing.rows import class_numbers, split_rows
@@ -69,25 +70,28 @@ def run_model(key: str, spec: ModelSpec, run: ModelRun, problem: Problem, config
     for block in range(state["last_done_block"] + 1, adapter.n_blocks + 1):
         began = time.perf_counter()
         crops = crop_batches(files, config.extraction.batch_size, config.extraction.loader_workers) if block == 0 else None
-        write_block(adapter, block, run.features, crops, n_images, config.extraction.batch_size, device)
+        batch_size, keep = config.extraction.batch_size, block < adapter.n_blocks      # no block follows the last
         if run.post_attention and block == 0:                  # block 0 has no attention branch to read
+            write_block(adapter, block, run.features, crops, n_images, batch_size, device)
             state["last_done_block"] = block
             write_json(state, run.results / "state.json")
             continue
+        readouts = Readouts.empty(adapter, n_images, device, "patches" in run.readouts)
+        sink = partial(readouts.add, adapter)
         if run.post_attention:
-            write_block(adapter, block, run.features, None, n_images, config.extraction.batch_size, device, after_attention=True)
-        source = block_path(run.features, block, run.post_attention)
-        readouts = read_readouts(adapter, source, config.extraction.batch_size, device, with_patches="patches" in run.readouts)
+            write_block(adapter, block, run.features, crops, n_images, batch_size, device, store=keep)
+            write_block(adapter, block, run.features, None, n_images, batch_size, device, after_attention=True, store=False, sink=sink)
+        else:
+            write_block(adapter, block, run.features, crops, n_images, batch_size, device, store=keep, sink=sink)
         store_pool(readouts, block, run.features)
         probed = {name: readouts.get(name) for name in run.readouts}
         mlp_names = tuple(name for name in probed if name != "patches" or block in depths)
         save_block(run, block, run_jobs(block, probed, mlp_names, problem, config, device, logger, image_ids))
         state["last_done_block"] = block
         write_json(state, run.results / "state.json")
-        if run.post_attention:
-            source.unlink(missing_ok=True)
         if block > 0:
             block_path(run.features, block - 1).unlink(missing_ok=True)
+        del readouts, probed                                   # free the all-patch matrix before the next block allocates its own
         logger.info("%s block %d/%d done in %.0f s", key, block, adapter.n_blocks, time.perf_counter() - began)
     if run.embedding and not state["embedding_done"] and adapter.has_embedding:
         run_embedding_point(adapter, run, problem, config, device, logger, files, image_ids)
