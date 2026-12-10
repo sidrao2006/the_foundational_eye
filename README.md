@@ -24,11 +24,13 @@ cp machine.example.yaml machine.yaml   # then edit: what differs on this compute
 ## Check the setup
 
 ```
-scripts/stage.sh unit     # writes runs/<run_name>/checks/unit.txt (without the venv: python checks/run.py)
+python checks/run.py      # writes runs/<run_name>/checks/report.txt; the steps in checks/config.yaml, `unit` alone is enough on a laptop
 ```
 
-The first lines of the console output (and `logs/checks_<time>.log`) show the git commit, installed package
-versions and whether a GPU is visible.
+## Run the study
+
+`python dataprep/run.py`, `python preprocess/run.py`, `python probing/run.py`, `python analysis/run.py` (details in `docs/RUNBOOK.md`).
+Each package logs to the console and to `runs/<run_name>/logs/run.log`.
 
 ## Configuration
 

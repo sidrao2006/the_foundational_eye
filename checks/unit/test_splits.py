@@ -56,6 +56,7 @@ def test_p3_holds_one_dataset_out_and_shuffles_keep_class_counts():
 
 
 def test_splits_check_passes_on_good_splits_and_fails_when_a_subject_crosses_sides(tmp_path):
+    from checks.report import all_passed
     from checks.split_checks import check_splits
     from common.io import write_parquet
     from common.paths import RunPaths
@@ -65,9 +66,9 @@ def test_splits_check_passes_on_good_splits_and_fails_when_a_subject_crosses_sid
     write_parquet(images, paths.manifest)
     splits, _ = build_splits(images, SETTINGS, seed=0)
     write_parquet(splits, paths.splits)
-    assert check_splits(None, paths)
+    assert all_passed({"splits": check_splits(None, paths)})
     crossing = splits[(splits.protocol == "P3") & (splits.split_id == "b")].copy()
     one_image_of_a_training_subject = images.image_id[images.dataset == "a"].iloc[0]
     crossing.loc[crossing.image_id == one_image_of_a_training_subject, "role"] = "test"
     write_parquet(pd.concat([splits[~((splits.protocol == "P3") & (splits.split_id == "b"))], crossing]), paths.splits)
-    assert not check_splits(None, paths)
+    assert not all_passed({"splits": check_splits(None, paths)})

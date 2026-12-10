@@ -18,21 +18,18 @@ Then, once:
 The segmenter weights download from Google Drive on first use, and every backbone from its Hugging Face repository, each checked against a pinned SHA-256.
 Nothing is downloaded by hand. The Hugging Face cache is `~/.cache/huggingface` (set `HF_HOME` for another place).
 
-## Each stage
+## Running the study
 
-`scripts/stage.sh <stage>` runs one stage with its check; nothing in the YAML files needs editing. Run them in order and read the output before the next one.
+One command per package, in this order. Each logs to the console and to `runs/<run_name>/logs/run.log`, and resumes where it stopped when run again.
+Nothing in the YAML files needs editing.
 
-| Stage | Does | Look at |
+| Command | Does | Look at |
 |---|---|---|
-| `unit` | all unit tests | all pass |
-| `explore` | dataset inventory | counts, header fields |
-| `manifest` | manifest and characterisation, then its check | decode counts per dataset, duplicates (`docs/DECISIONS.md` 1 and 2) |
-| `crops` | segmentation and 224 px crops, then the QC contact sheets | failure rate by dataset and PAI; the sheets |
-| `splits` | P1/P2/P3 splits, then their check | check passes |
-| `hooks` | every model's block hooks against its reference forward pass | all models pass |
-| `resources` | memory and time per model | fits the GPU |
-| `smoke` | a short real run | passes |
-| `models` | the main probing runs (resume after a stop by running it again) | `runs/<run_name>/probing/` |
-| `analysis` | tables, figures, hypothesis tests | `runs/<run_name>/analysis/` |
-| `end` | crop ablation, metadata probe, analysis again | |
+| `python dataprep/run.py` | dataset inventory, manifest, characterisation | `explore/report.md`; duplicates and decode counts (`docs/DECISIONS.md` 1 and 2) |
+| `python preprocess/run.py` | segmentation and 224 px crops | the failure counts in the log |
+| `python checks/run.py` | unit tests, manifest, QC contact sheets, model hooks, memory, a short real run | `checks/report.txt`: every line `ok`; the sheets in `qc/` |
+| `python probing/run.py` | splits (stops if one breaks its rules), then every model | the log: model, block, readout, task, split and seed of the step running |
+| `python analysis/run.py` | metrics, hypothesis tests, tables, figures | `tables/`, `figures/` |
 
+End of study: `IRIS_STEPS=preprocess:ablation_crops python preprocess/run.py`, then `IRIS_STEPS=probing:crop_ablation,metadata_probe python probing/run.py`,
+then `python analysis/run.py` again. `IRIS_STEPS=<package>:<step>,<step>` runs the listed steps of that package instead of its default list.

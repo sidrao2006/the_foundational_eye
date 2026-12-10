@@ -1,7 +1,7 @@
 run_name: study_v1
 runs_root: runs                    # relative to the repository; another place: machine.yaml
 seed: 0
-steps: [unit]                       # one stage at a time, as the build order lists: unit, manifest, qc, splits, hooks, resources, smoke
+steps: [unit, manifest, qc, hooks, resources, smoke]       # splits: also enforced when probing writes them
 hooks:
   models: [dinov2_b14]              # a model's hook checks run before its main run
   batch: 16

@@ -83,8 +83,7 @@ def test_qc_contact_sheets_are_written_per_cell_with_failures_marked(tmp_path):
     write_parquet(pd.DataFrame(rows), paths.manifest)
     config = ChecksConfig("t", tmp_path, 0, ("qc",), HookSettings((), 1, 1, 1e-6, 1e-5), ResourceSettings((), 0.85), SmokeSettings("x", 1, 1),
                           QcSettings(3, 2, 32, 2))
-    assert check_qc(config, paths)
+    results = check_qc(config, paths)
     sheet = cv2.imread(str(paths.qc / "d__s__bona_fide.png"))
     assert sheet.shape == (2 * 32, 2 * 32, 3)                    # 3 sampled + 1 failure = 4 tiles in a 2 x 2 grid
-    summary = pd.read_parquet(paths.checks / "qc.parquet")
-    assert summary.failure_rate.iloc[0] == 0.2 and summary.images.iloc[0] == 5
+    assert results[0]["value"] == "1 of 5 images" and results[1]["value"] == "d__s__bona_fide: 1 of 5"

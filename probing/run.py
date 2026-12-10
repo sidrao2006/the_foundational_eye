@@ -1,14 +1,11 @@
 """Run the probing steps listed in probing/config.yaml."""
 
 import logging
-import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from common.config import load_config
-from common.logging import start_run
 from common.paths import MAIN_CROP_FACTOR, RunPaths
-from common.seeding import seed_everything
+from common.runner import run_package
 from probing.config import ProbingConfig
 from probing.metadata import run_metadata_probe
 from probing.run_model import ModelRun, load_problem, main_run, run_model
@@ -18,7 +15,8 @@ from probing.splits import run_splits
 def run_models(config: ProbingConfig, paths: RunPaths, logger: logging.Logger) -> None:
     """The main study: every model in config order, on the main crops."""
     problem = load_problem(paths)
-    for key, spec in config.models.items():
+    for number, (key, spec) in enumerate(config.models.items(), 1):
+        logger.info("model %d/%d: %s", number, len(config.models), key)
         run_model(key, spec, main_run(paths, key, MAIN_CROP_FACTOR), problem, config, logger)
 
 
@@ -47,15 +45,7 @@ STEPS: dict[str, Callable] = {"splits": run_splits, "models": run_models, "crop_
 
 
 def main() -> None:
-    config = load_config(Path(__file__).with_name("config.yaml"), ProbingConfig)
-    unknown = [step for step in config.steps if step not in STEPS]
-    if unknown:
-        sys.exit(f"unknown probing steps {unknown}; available: {sorted(STEPS)}")
-    paths = RunPaths.of(config.runs_root, config.run_name)
-    logger = start_run("probing", config, paths)
-    seed_everything(config.seed)
-    for step in config.steps:
-        STEPS[step](config, paths, logger)
+    run_package("probing", Path(__file__).with_name("config.yaml"), ProbingConfig, STEPS)
 
 
 if __name__ == "__main__":

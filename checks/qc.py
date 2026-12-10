@@ -2,7 +2,7 @@
 
 Each tile is a sampled image with the pupil and iris circles and the crop box drawn on it; failed segmentations
 are added at the end of the sheet with a red frame. The sheets are written on the computer that holds the data and
-are meant for the person running the study to look at; the check itself reports counts only.
+are meant for the person running the study to look at; the report gives counts only.
 """
 
 from pathlib import Path
@@ -12,7 +12,8 @@ import numpy as np
 import pandas as pd
 
 from checks.config import ChecksConfig, QcSettings
-from common.io import atomic_path, read_parquet, write_parquet
+from checks.report import result
+from common.io import atomic_path, read_parquet
 from common.paths import RunPaths, require
 from common.seeding import derived_rng
 from preprocess.decode import decode_image
@@ -20,23 +21,23 @@ from preprocess.decode import decode_image
 GREEN, BLUE, YELLOW, RED = (0, 200, 0), (255, 120, 0), (0, 220, 220), (0, 0, 255)
 
 
-def check_qc(config: ChecksConfig, paths: RunPaths) -> bool:
-    """Write one contact sheet per cell and checks/qc.parquet (images, failure rate and median padding per cell). Passes when every sheet was written (a failed write raises)."""
+def check_qc(config: ChecksConfig, paths: RunPaths) -> list[dict]:
+    """Write one contact sheet per cell; report the segmentation failures overall and in the worst cell. Nothing to fail: a human looks at the sheets."""
     require(paths.manifest)
     manifest = read_parquet(paths.manifest)
     manifest = manifest[manifest.duplicate_of.isna() & (manifest.decode_status == "ok")]
-    records = []
+    cells = []
     for (dataset, sensor, pai), cell in manifest.groupby(["dataset", "sensor", "pai"], dropna=False):
         sheet = contact_sheet(cell, config.qc, derived_rng(config.seed, "qc", str(dataset), str(sensor), str(pai)))
         name = "__".join(str(part).replace("/", "-") for part in (dataset, sensor, pai))
         with atomic_path(paths.qc / f"{name}.png") as temporary:
             temporary.write_bytes(cv2.imencode(".png", sheet)[1].tobytes())
-        failed = cell.seg_status != "ok"
-        records.append({"dataset": dataset, "sensor": sensor, "pai": pai, "images": len(cell), "failure_rate": float(failed.mean()),
-                        "median_pad_fraction": float(cell.pad_fraction[~failed].median()) if (~failed).any() else np.nan})
-    paths.checks.mkdir(parents=True, exist_ok=True)
-    write_parquet(pd.DataFrame(records), paths.checks / "qc.parquet")
-    return True
+        cells.append((name, len(cell), int((cell.seg_status != "ok").sum())))
+    images, failed = sum(n for _, n, _ in cells), sum(f for _, _, f in cells)
+    worst = max(cells, key=lambda cell: cell[2] / cell[1])
+    return [result("segmentation failures", f"{failed} of {images} images", None),
+            result("worst cell", f"{worst[0]}: {worst[2]} of {worst[1]}", None),
+            result("contact sheets", f"{len(cells)} written to {paths.qc}", None, "look at them yourself")]
 
 
 def contact_sheet(cell: pd.DataFrame, settings: QcSettings, rng: np.random.Generator) -> np.ndarray:

@@ -22,9 +22,35 @@ def run_splits(config: ProbingConfig, paths: RunPaths, logger: logging.Logger) -
     require(paths.manifest)
     images = included_images(read_parquet(paths.manifest)).reset_index(drop=True)
     splits, skipped = build_splits(images, config.splits, config.seed)
+    broken = [(rule, ids) for rule, ids in broken_rules(splits, images) if ids]
+    if broken:
+        raise ValueError("the splits break their rules: " + "; ".join(f"{rule}: {', '.join(ids)}" for rule, ids in broken))
     write_parquet(splits, paths.splits)
     logger.info("%d split rows over %d images | P3 datasets skipped (one class only): %s",
                 len(splits), len(images), skipped or "none")
+
+
+def broken_rules(splits: pd.DataFrame, images: pd.DataFrame) -> list[tuple[str, list[str]]]:
+    """Per rule, the splits that break it: a subject on both sides; bona fide or attack missing on a side; P2 test bona fide from
+    sensors that saw no such attack; P1 images not tested exactly once (listed as the count)."""
+    splits = splits.merge(images[["image_id", "subject", "sensor", "pai", "label"]], on="image_id")
+    sides = {TRAIN: "train", VAL: "train", TEST: "test"}
+    both_sides, missing_class, stray = [], [], []
+    for (protocol, split_id), part in splits.groupby(["protocol", "split_id"], sort=False):
+        side = part.role.map(sides)
+        if set(part.subject[side == "train"]) & set(part.subject[side == "test"]):
+            both_sides.append(f"{protocol} {split_id}")
+        if any(set(part.label[side == name]) != {0, 1} for name in ("train", "test")):
+            missing_class.append(f"{protocol} {split_id}")
+        if protocol == "P2":
+            test = part[part.role == TEST]
+            if ((test.label == 0) & ~test.sensor.isin(set(part.sensor[part.pai == split_id]))).any():
+                stray.append(str(split_id))
+    tested = splits[(splits.protocol == "P1") & (splits.role == TEST)].image_id
+    untested = int(tested.duplicated().sum() + len(images) - tested.nunique())
+    return [("subject on both sides of a split", both_sides), ("bona fide or attack missing on a side", missing_class),
+            ("P2 test bona fide from sensors that saw no such attack", stray),
+            ("P1 images not tested exactly once", [str(untested)] if untested else [])]
 
 
 def build_splits(images: pd.DataFrame, settings: SplitSettings, seed: int) -> tuple[pd.DataFrame, list[str]]:

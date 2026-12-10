@@ -1,7 +1,7 @@
 run_name: study_v1
 runs_root: runs                    # relative to the repository; another place: machine.yaml
 seed: 0
-steps: [crops]                      # end of study: [ablation_crops]
+steps: [crops]                      # end of study: ablation_crops
 segmenter:
   repo: third_party/OpenSourceIrisRecognition
   code_dir: methods/HDBIF/Python    # holds modules/ and cfg.yaml

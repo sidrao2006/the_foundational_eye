@@ -70,9 +70,10 @@ def read_parquet_csv(file):
 
 def test_manifest_check_passes_on_a_good_manifest_and_fails_on_a_missing_field(tmp_path):
     from checks.data_checks import check_manifest
+    from checks.report import all_passed
     from common.io import write_parquet
     manifest, paths = build(tmp_path)
-    assert check_manifest(None, paths)
+    assert all_passed({"manifest": check_manifest(None, paths)})
     manifest.loc[0, "subject"] = None
     write_parquet(manifest, paths.manifest)
-    assert not check_manifest(None, paths)
+    assert not all_passed({"manifest": check_manifest(None, paths)})

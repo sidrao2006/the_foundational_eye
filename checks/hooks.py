@@ -14,8 +14,9 @@ from torchvision import transforms
 
 from checks import reference
 from checks.config import ChecksConfig
+from checks.report import result
 from common.config import REPO_ROOT, load_config
-from common.io import read_array, read_parquet, write_parquet
+from common.io import read_array, read_parquet
 from common.paths import MAIN_CROP_FACTOR, RunPaths, require
 from common.tables import included_images
 from probing.adapters.open_clip_vit import OpenClipViT
@@ -27,32 +28,43 @@ from probing.run_model import crop_files
 from probing.weights import weights_sha256
 
 
-def check_hooks(config: ChecksConfig, paths: RunPaths) -> bool:
-    """Run hook checks 1a to 3 for every model in checks/config.yaml; one record file per model under sanity/."""
+HOOK_CHECKS = {
+    "1a": "input normalisation equals the library's", "1b": "token count equals the library's",
+    "1c": "every block's CLS and patch outputs equal the library's", "1d": "token embedding equals the library's first-block input",
+    "1e": "final embedding equals the official output", "1f": "attention and MLP branches rebuild every block output",
+    "1g": "no dropout or other stochastic module is active", "1h": "quick-GELU setting matches the pretrained tag",
+    "2": "weights hash equals the pin in probing/config.yaml", "3": "blocks stored on disk equal one unbroken forward pass",
+}
+RESUME_CHECK = "stopped and resumed run equals an uninterrupted one"
+
+
+def check_hooks(config: ChecksConfig, paths: RunPaths) -> list[dict]:
+    """Hook checks 1a to 3 for every model in checks/config.yaml, each summarised over blocks (worst value, all passed)."""
     require(paths.manifest)
     probing = load_config(REPO_ROOT / "probing" / "config.yaml", ProbingConfig)
     batch = sanity_batch(paths, config.hooks.sanity_images, config.seed)
     files = crop_files(paths.crops(MAIN_CROP_FACTOR), batch)
-    passed = True
-    for key in config.hooks.models:
-        table = pd.DataFrame(hook_records(probing.models[key], files, config))
-        write_parquet(table, paths.sanity / f"{key}.parquet")
-        passed &= bool(table.passed.all())
-    return passed
+    return [summary for key in config.hooks.models for summary in summarised(key, hook_records(probing.models[key], files, config))]
+
+
+def summarised(model: str, records: list[dict]) -> list[dict]:
+    table = pd.DataFrame(records)
+    results = []
+    for (check, statistic), part in table.groupby(["check", "statistic"], sort=False):
+        name = RESUME_CHECK if statistic == "resumed_run_identical" else HOOK_CHECKS[check]
+        worst = part.value.max()
+        value = f"worst difference {worst:.1e} (limit {part.tolerance.iloc[0]:g})" if statistic.startswith("max_abs_diff") else bool(part.passed.all())
+        results.append(result(f"{model}: {name}", value, bool(part.passed.all()), " ".join(part.detail.unique()).strip()))
+    return results
 
 
 def sanity_batch(paths: RunPaths, size: int, seed: int) -> pd.DataFrame:
-    """size included images spread evenly over dataset x class cells, chosen with a fixed seed; saved to sanity/batch.parquet."""
-    file = paths.sanity / "batch.parquet"
-    if file.exists():
-        return read_parquet(file)
+    """size included images spread evenly over dataset x class cells, chosen with a fixed seed."""
     images = included_images(read_parquet(paths.manifest))
     rng = np.random.default_rng(seed)
     cells = [part.iloc[rng.permutation(len(part))] for _, part in images.groupby(["dataset", "label"])]
     picked = pd.concat([part.iloc[turn:turn + 1] for turn in range(max(map(len, cells))) for part in cells])
-    batch = picked.head(size)[["image_id", "dataset", "label"]].reset_index(drop=True)
-    write_parquet(batch, file)
-    return batch
+    return picked.head(size)[["image_id", "dataset", "label"]].reset_index(drop=True)
 
 
 def hook_records(spec: ModelSpec, files: list[Path], config: ChecksConfig) -> list[dict]:

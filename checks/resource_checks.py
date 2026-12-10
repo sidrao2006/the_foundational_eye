@@ -2,12 +2,12 @@
 
 import shutil
 
-import pandas as pd
 import torch
 
 from checks.config import ChecksConfig
+from checks.report import result
 from common.config import REPO_ROOT, load_config
-from common.io import read_parquet, write_parquet
+from common.io import read_parquet
 from common.paths import RunPaths, require
 from common.tables import included_images
 from probing.adapters.registry import build_adapter
@@ -17,7 +17,7 @@ FP32, FP16 = 4, 2
 MLP_COPIES = 5                      # per seed: weights, gradients, two Adam moments, best-epoch weights
 
 
-def check_resources(config: ChecksConfig, paths: RunPaths) -> bool:
+def check_resources(config: ChecksConfig, paths: RunPaths) -> list[dict]:
     """Two buffer blocks against free disk; the all-patch fp16 matrix plus the stacked MLP state of all seeds against a
     share of free GPU memory (the all-patch MLP runs while the matrix is resident)."""
     require(paths.manifest)
@@ -34,12 +34,13 @@ def check_resources(config: ChecksConfig, paths: RunPaths) -> bool:
         pooled_store = 2 * (adapter.n_blocks + 1) * n_images * adapter.width * FP16
         patch_matrix = n_images * adapter.n_patches * adapter.width * FP16
         mlp_state = len(probing.mlp.seeds) * adapter.n_patches * adapter.width * probing.mlp.hidden * FP32 * MLP_COPIES
-        records += [
-            {"model": key, "need": "disk: two buffer blocks and pooled store", "bytes": peak_buffer + pooled_store,
-             "available": free_disk, "passed": peak_buffer + pooled_store <= free_disk},
-            {"model": key, "need": "gpu: all-patch fp16 matrix and stacked MLP state", "bytes": patch_matrix + mlp_state,
-             "available": int(config.resources.gpu_fraction * free_gpu), "passed": patch_matrix + mlp_state <= config.resources.gpu_fraction * free_gpu},
-        ]
-    table = pd.DataFrame(records)
-    write_parquet(table, paths.checks / "resources.parquet")
-    return bool(table.passed.all())
+        gpu_limit = config.resources.gpu_fraction * free_gpu
+        records += [result(f"{key} disk: two buffer blocks and pooled store", f"{gib(peak_buffer + pooled_store)} needed, {gib(free_disk)} free",
+                           peak_buffer + pooled_store <= free_disk),
+                    result(f"{key} gpu: all-patch matrix and stacked MLP state", f"{gib(patch_matrix + mlp_state)} needed, {gib(gpu_limit)} usable",
+                           patch_matrix + mlp_state <= gpu_limit)]
+    return records
+
+
+def gib(size: float) -> str:
+    return f"{size / 2**30:.1f} GiB"

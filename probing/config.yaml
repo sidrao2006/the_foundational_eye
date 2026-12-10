@@ -1,7 +1,7 @@
 run_name: study_v1
 runs_root: runs                    # relative to the repository; another place: machine.yaml
 seed: 0
-steps: [splits, models]               # end of study: [crop_ablation, metadata_probe]; optional: post_attention
+steps: [splits, models]               # end of study: crop_ablation, metadata_probe; optional: post_attention
 models:                               # run order; every weight file comes from Hugging Face and is pinned to the SHA-256 of that file in the repository's listing
   dinov2_b14:     {adapter: timm_vit, arch: vit_base_patch14_reg4_dinov2.lvd142m, sha256: 'c24ecfb4a1d8ca79193f6b9efcffc461872a09ddac43a0931357e4802931a006'}
   dinov3_b16:     {adapter: timm_vit, arch: vit_base_patch16_dinov3.lvd1689m, sha256: '1f9ed8a2378d65e24bb710ba522ac9fa7be4e036d7aefb4384ce022833926332'}

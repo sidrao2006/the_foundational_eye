@@ -1,16 +1,20 @@
 """Check step `smoke`: the whole probing run on a few hundred images, every job at every block, stopped and resumed.
 
 Its numbers feed no decision; it only shows that every job runs and that a resumed run equals an uninterrupted one.
+Everything it writes goes to a temporary folder that is deleted afterwards.
 """
 
 import logging
+import tempfile
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from checks.config import ChecksConfig
+from checks.report import result
 from common.config import REPO_ROOT, load_config
-from common.io import read_parquet, write_parquet
+from common.io import read_parquet
 from common.paths import MAIN_CROP_FACTOR, RunPaths, require
 from common.tables import included_images
 from probing import run_model as engine
@@ -22,23 +26,22 @@ from probing.splits import build_splits
 STOP_AFTER = 6
 
 
-def check_smoke(config: ChecksConfig, paths: RunPaths) -> bool:
+def check_smoke(config: ChecksConfig, paths: RunPaths) -> list[dict]:
     require(paths.manifest, paths.crops(MAIN_CROP_FACTOR))
     probing = load_config(REPO_ROOT / "probing" / "config.yaml", ProbingConfig)
-    logger = logging.getLogger("smoke")
+    logger = logging.getLogger("checks")
     images = stratified(included_images(read_parquet(paths.manifest)), config.smoke.images, config.seed, config.smoke.images_per_subject)
     splits, _ = build_splits(images, probing.splits, probing.seed)
     problem = small_problem(images, splits)
     key, spec = config.smoke.model, probing.models[config.smoke.model]
-    smoke = paths.checks / "smoke"
-    whole, stopped = (engine.ModelRun(paths.crops(MAIN_CROP_FACTOR), smoke / name / "features", smoke / name / "results",
-                                      ("cls", "mean", "patches")) for name in ("whole", "stopped"))
-    engine.run_model(key, spec, whole, problem, probing, logger)
-    resumed_identical = run_stopped_and_resumed(key, spec, stopped, problem, probing, logger, whole)
-    blocks = sorted(int(folder.name.split("_")[1]) for folder in whole.results.glob("block_*"))
-    summary = pd.DataFrame({"block": blocks, "score_rows": [len(read_parquet(whole.results / f"block_{b}" / "scores.parquet")) for b in blocks]})
-    write_parquet(summary, smoke / "summary.parquet")
-    return resumed_identical
+    with tempfile.TemporaryDirectory(dir=paths.root) as folder:
+        whole, stopped = (engine.ModelRun(paths.crops(MAIN_CROP_FACTOR), Path(folder) / name / "features", Path(folder) / name / "results",
+                                          ("cls", "mean", "patches")) for name in ("whole", "stopped"))
+        engine.run_model(key, spec, whole, problem, probing, logger)
+        identical = run_stopped_and_resumed(key, spec, stopped, problem, probing, logger, whole)
+        blocks = len(list(whole.results.glob("block_*")))
+    return [result(f"{key} on {len(images)} images", f"{blocks} blocks probed", blocks > 0),
+            result("stopped and resumed run equals an uninterrupted one", identical, identical)]
 
 
 def stratified(images: pd.DataFrame, size: int, seed: int, per_subject: int) -> pd.DataFrame:

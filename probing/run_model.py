@@ -14,6 +14,7 @@ import torch
 
 from common.config import config_to_dict
 from common.io import read_json, read_parquet, write_array, write_json, write_parquet
+from common.logging import labelled
 from common.paths import RunPaths, require
 from common.tables import included_images
 from probing.adapters.base import Adapter
@@ -67,6 +68,9 @@ def run_model(key: str, spec: ModelSpec, run: ModelRun, problem: Problem, config
     state = load_state(run, digest, n_images, run_fingerprint(problem, config))
     files = crop_files(run.crops, problem.images)
     depths = {round(depth * adapter.n_blocks) for depth in config.mlp.all_patch_depths}
+    logger = labelled(logger, key)
+    logger.info("%d blocks; readouts %s; MLP on CLS and mean-patch at every block%s", adapter.n_blocks, ", ".join(run.readouts),
+                f", on all-patch at blocks {', '.join(map(str, sorted(depths)))}" if "patches" in run.readouts else "")
     for block in range(state["last_done_block"] + 1, adapter.n_blocks + 1):
         began = time.perf_counter()
         crops = crop_batches(files, config.extraction.batch_size, config.extraction.loader_workers) if block == 0 else None
@@ -92,7 +96,7 @@ def run_model(key: str, spec: ModelSpec, run: ModelRun, problem: Problem, config
         if block > 0:
             block_path(run.features, block - 1).unlink(missing_ok=True)
         del readouts, probed                                   # free the all-patch matrix before the next block allocates its own
-        logger.info("%s block %d/%d done in %.0f s", key, block, adapter.n_blocks, time.perf_counter() - began)
+        logger.info("block %d/%d done in %.0f s", block, adapter.n_blocks, time.perf_counter() - began)
     if run.embedding and not state["embedding_done"] and adapter.has_embedding:
         run_embedding_point(adapter, run, problem, config, device, logger, files, image_ids)
     state["embedding_done"] = True
@@ -173,4 +177,4 @@ def run_embedding_point(adapter: Adapter, run: ModelRun, problem: Problem, confi
     write_array(embedding.numpy(), run.features / "embed.npy")
     result = run_jobs(EMBEDDING_BLOCK, {"embed": embedding.half().to(device)}, ("embed",), problem, config, device, logger, image_ids)
     save_block(run, EMBEDDING_BLOCK, result)
-    logger.info("embedding point done")
+    logger.info("block -1 (projected embedding) done")

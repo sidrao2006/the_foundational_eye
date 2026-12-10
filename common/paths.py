@@ -42,10 +42,6 @@ class RunPaths:
         return self.root / "splits.parquet"
 
     @property
-    def sanity(self) -> Path:
-        return self.root / "sanity"
-
-    @property
     def checks(self) -> Path:
         return self.root / "checks"
 

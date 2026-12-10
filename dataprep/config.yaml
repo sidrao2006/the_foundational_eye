@@ -1,7 +1,7 @@
 run_name: study_v1
 runs_root: runs                    # relative to the repository; another place: machine.yaml
 seed: 0
-steps: [explore]                    # then [manifest, characterise]; run in two passes, as the build order lists
+steps: [explore, manifest, characterise]
 datasets_root: datasets          # relative to the repository; the real place: dataprep section of machine.yaml
 
 # One entry per source folder. `dataset` groups sources into one study dataset (P3 leaves a whole dataset out);
