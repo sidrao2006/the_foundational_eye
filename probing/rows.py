@@ -15,7 +15,7 @@ NO_LABEL = -1
 class SplitRows:
     protocol: str
     split_id: str
-    train: np.ndarray             # training and validation rows together: what the logistic probe and k-NN use
+    train: np.ndarray             # training and validation rows together: what the logistic probe uses
     fit: np.ndarray               # training rows only: what the MLP updates on
     val: np.ndarray               # the MLP's early-stopping rows
     test: np.ndarray

@@ -18,6 +18,5 @@ extraction: {batch_size: 128, loader_workers: 8}
 logreg: {c_grid: [1.0e-4, 1.0e-3, 1.0e-2, 1.0e-1, 1.0, 10.0, 100.0], max_iter: 500, history: 20, tol_grad: 1.0e-6, chunk_rows: 2048}
 mlp: {hidden: 512, lr: 1.0e-3, batch: 64, max_epochs: 25, plateau_patience: 2, plateau_factor: 0.1,
       seeds: [0, 1, 2, 3, 4], all_patch_depths: [0.25, 0.5, 0.75]}
-probe_free: {knn_k: 20}
 crop_ablation: {models: [], factors: [1.0, 1.5]}      # models listed at the end of the study
 post_attention: {model: null}

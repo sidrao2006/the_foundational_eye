@@ -13,7 +13,6 @@ from common.seeding import derived_rng
 from probing.config import ProbingConfig
 from probing.probes.logreg import fit_logreg, standardiser
 from probing.probes.mlp import fit_mlp
-from probing.probes.probe_free import class_separation, cosine_silhouette, knn_attack_share
 from probing.probes.tuning import Fold, choose_c
 from probing.results import ScoreTable
 from probing.rows import NO_LABEL, SplitRows
@@ -35,13 +34,12 @@ class BlockResult:
     scores: ScoreTable
     fits: list[dict] = field(default_factory=list)
     tuning: list[pd.DataFrame] = field(default_factory=list)
-    probe_free: list[dict] = field(default_factory=list)
 
 
 def run_jobs(block: int, readouts: dict[str, Tensor], mlp_readouts: tuple[str, ...], problem: Problem,
              config: ProbingConfig, device: torch.device, logger: logging.Logger, image_ids: pd.Index) -> BlockResult:
-    """All jobs of one block. Readouts other than 'patches' are pooled vectors and also get the sensor, dataset, k-NN
-    and probe-free jobs; mlp_readouts names the readouts the MLP runs on at this block."""
+    """All jobs of one block. Readouts other than 'patches' are pooled vectors and also get the sensor and dataset
+    jobs; mlp_readouts names the readouts the MLP runs on at this block."""
     run = Run(block, problem, config, device, BlockResult(ScoreTable(image_ids, block)), logger)
     for name, x in readouts.items():
         c = run.logreg_task(name, x, "pad", problem.splits, "all")
@@ -51,8 +49,6 @@ def run_jobs(block: int, readouts: dict[str, Tensor], mlp_readouts: tuple[str, .
         if name != "patches":
             for task in ("sensor", "dataset"):
                 run.logreg_task(name, x, task, [s for s in problem.splits if s.protocol == "P1"], "all")
-            run.knn(name, x)
-            run.probe_free(name, x)
     return run.result
 
 
@@ -121,7 +117,7 @@ class Run:
         labels = shuffled_labels(self.problem.images, "pad", train, rng)
         return labels.fillna(NO_LABEL).to_numpy(dtype=np.int64)
 
-    # ----- MLP, k-NN, probe-free -----
+    # ----- MLP -----
 
     def mlp(self, readout: str, x: Tensor) -> None:
         settings = self.config.mlp
@@ -137,24 +133,6 @@ class Run:
                                        split_id=split.split_id, control=REAL)
                 self.record_fit(readout, "pad", "all", "mlp", split, REAL, seed, None, n_train=len(split.fit),
                                 best_epoch=fit.best_epoch, val_loss=fit.val_loss, seconds=time.perf_counter() - began)
-
-    def knn(self, readout: str, x: Tensor) -> None:
-        k, chunk = self.config.probe_free.knn_k, self.config.logreg.chunk_rows
-        for split in self.problem.splits:
-            if len(split.train) < k or len(split.test) == 0:
-                self.logger.warning("skipped %s knn %s %s: fewer than k = %d training rows or no test rows", readout, split.protocol, split.split_id, k)
-                continue
-            began = time.perf_counter()
-            score = knn_attack_share(x, self.labels["pad"], self.rows(split.train), self.rows(split.test), k, chunk).cpu().numpy()
-            self.result.scores.add(split.test, score, (score >= 0.5).astype(np.int16), self.problem.codes["pad"][split.test],
-                                   readout=readout, task="pad", subset="all", probe="knn", protocol=split.protocol,
-                                   split_id=split.split_id, control=REAL)
-            self.record_fit(readout, "pad", "all", "knn", split, REAL, 0, None, n_train=len(split.train), seconds=time.perf_counter() - began)
-
-    def probe_free(self, readout: str, x: Tensor) -> None:
-        labels = self.labels["pad"]
-        for measure, value in (("R", class_separation(x, labels)), ("silhouette", cosine_silhouette(x, labels))):
-            self.result.probe_free.append({"block": self.block, "readout": readout, "measure": measure, "value": value})
 
     def record_fit(self, readout, task, subset, probe, split, control, seed, cell, **values) -> None:
         self.result.fits.append({"block": self.block, "readout": readout, "task": task, "subset": subset, "probe": probe,

@@ -73,17 +73,13 @@ def supplementary(paths: RunPaths, metrics: pd.DataFrame) -> None:
     """Every per-block number, plus the slices the supplement names."""
     folder = paths.tables / "supplementary"
     write_csv(metrics, folder / "all_metrics.csv")
-    slices = {"mlp": metrics.probe == "mlp", "knn": metrics.probe == "knn", "embedding_points": metrics.block == -1,
+    slices = {"mlp": metrics.probe == "mlp", "embedding_points": metrics.block == -1,
               "subject_level_intervals": metrics.ci_level == "subject", "random_weights": metrics.model == "random_b16",
               "crop_ablation": metrics.model.str.contains("@crop_"), "metadata_probe": metrics.model == "metadata",
               "post_attention": metrics.model.str.contains("@post_attention")}
     for name, mask in slices.items():
         if mask.any():
             write_csv(metrics[mask], folder / f"{name}.csv")
-    measures = [read_parquet(file).assign(model=file.parents[1].name, block=int(file.parent.name.split("_")[1]))
-                for file in sorted(paths.root.glob("results/*/block_*/probe_free.parquet"))]
-    if measures:
-        write_csv(pd.concat(measures, ignore_index=True), folder / "probe_free_R_silhouette.csv")
 
 
 def run_tables(config: AnalysisConfig, paths: RunPaths, logger: logging.Logger) -> None:

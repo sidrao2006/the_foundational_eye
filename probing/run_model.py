@@ -123,7 +123,7 @@ def prepare_features(run: ModelRun, adapter: Adapter, image_ids: pd.Index) -> No
 def run_fingerprint(problem: Problem, config: ProbingConfig) -> str:
     """What besides the weights decides a block's scores: probe settings, seed, images, splits and labels."""
     digest = hashlib.sha256()
-    settings = {name: config_to_dict(getattr(config, name)) for name in ("logreg", "mlp", "probe_free")}
+    settings = {name: config_to_dict(getattr(config, name)) for name in ("logreg", "mlp")}
     digest.update(json.dumps([settings, config.seed], sort_keys=True).encode())
     digest.update("\n".join(problem.images.image_id.astype(str)).encode())
     for split in problem.splits:
@@ -150,7 +150,6 @@ def save_block(run: ModelRun, block: int, result) -> None:
     folder = run.results / f"block_{block}"
     write_parquet(result.scores.frame(), folder / "scores.parquet")
     write_parquet(pd.DataFrame(result.fits), folder / "fits.parquet")
-    write_parquet(pd.DataFrame(result.probe_free), folder / "probe_free.parquet")
     tuning = pd.concat(result.tuning, ignore_index=True)
     file = run.results / "tuning.parquet"
     if file.exists():

@@ -49,11 +49,6 @@ class MlpSettings:
 
 
 @dataclass(frozen=True)
-class ProbeFreeSettings:
-    knn_k: int
-
-
-@dataclass(frozen=True)
 class CropAblationSettings:
     models: tuple[str, ...]
     factors: tuple[float, ...]
@@ -71,6 +66,5 @@ class ProbingConfig(RunSettings):
     extraction: ExtractionSettings
     logreg: LogregSettings
     mlp: MlpSettings
-    probe_free: ProbeFreeSettings
     crop_ablation: CropAblationSettings
     post_attention: PostAttentionSettings

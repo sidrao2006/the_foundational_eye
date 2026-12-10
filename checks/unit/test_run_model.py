@@ -10,7 +10,7 @@ from PIL import Image
 from common.io import read_json, read_parquet, write_parquet
 from common.paths import RunPaths
 from probing.config import (CropAblationSettings, ExtractionSettings, LogregSettings, MlpSettings, ModelSpec,
-                            PostAttentionSettings, ProbeFreeSettings, ProbingConfig, SplitSettings)
+                            PostAttentionSettings, ProbingConfig, SplitSettings)
 from probing import run_model as run_model_module
 from probing.run_model import load_problem, main_run, run_model
 from probing.splits import build_splits
@@ -24,7 +24,7 @@ def tiny_config(tmp_path) -> ProbingConfig:
         logreg=LogregSettings(c_grid=(0.01, 1.0), max_iter=20, history=5, tol_grad=1e-6, chunk_rows=16),
         mlp=MlpSettings(hidden=4, lr=0.01, batch=8, max_epochs=2, plateau_patience=2, plateau_factor=0.1, seeds=(0, 1),
                         all_patch_depths=(0.5,)),
-        probe_free=ProbeFreeSettings(knn_k=3), crop_ablation=CropAblationSettings((), ()), post_attention=PostAttentionSettings(None))
+        crop_ablation=CropAblationSettings((), ()), post_attention=PostAttentionSettings(None))
 
 
 def tiny_run(tmp_path):
@@ -59,7 +59,7 @@ def test_run_model_writes_every_table_and_deletes_buffers(tmp_path):
     run_model("tiny", config.models["tiny"], run, problem, config, logger)
     assert read_json(run.results / "state.json")["last_done_block"] == 12 and not list((run.features / "buffer").glob("*.npy"))
     scores = read_parquet(run.results / "block_12" / "scores.parquet")
-    assert {"logreg", "mlp", "knn"} <= set(scores.probe) and {"pad", "sensor", "dataset"} <= set(scores.task)
+    assert {"logreg", "mlp"} == set(scores.probe) and {"pad", "sensor", "dataset"} <= set(scores.task)
     assert set(scores.control) == {"real", "shuffle"} and (scores.subset == "single_sensor").any()
     p1 = scores[(scores.protocol == "P1") & (scores.subset == "all") & (scores.probe == "logreg") & (scores.task == "pad")
                 & (scores.readout == "cls") & (scores.control == "real")]
@@ -122,12 +122,3 @@ def test_a_changed_probe_setting_or_split_refuses_to_continue_an_old_run(tmp_pat
     other_split = dataclasses.replace(problem, splits=[dataclasses.replace(problem.splits[0], test=problem.splits[0].test[:-1])] + problem.splits[1:])
     with pytest.raises(ValueError, match="remove it to start over"):
         run_model("tiny", config.models["tiny"], run, other_split, config, logger)
-
-
-def test_knn_skips_splits_with_fewer_training_rows_than_k(tmp_path):
-    config, paths = tiny_config(tmp_path), tiny_run(tmp_path)
-    config = dataclasses.replace(config, probe_free=ProbeFreeSettings(knn_k=1000))
-    run = main_run(paths, "tiny", 1.25)
-    run_model("tiny", config.models["tiny"], run, load_problem(paths), config, logging.getLogger("t"))
-    scores = read_parquet(run.results / "block_12" / "scores.parquet")
-    assert "knn" not in set(scores.probe) and "logreg" in set(scores.probe)

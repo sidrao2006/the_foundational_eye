@@ -10,7 +10,7 @@ Run: `python probing/run.py`. Steps in `config.yaml`: `splits`, `models`; end of
 | `splits.py` | P1 five subject-grouped folds, P2 leave-one-PAI-out, P3 leave-one-dataset-out; roles train/val/test/excluded; label shuffles at subject level |
 | `adapters/` | one interface (`base.py`) over timm and open_clip models; `registry.py` builds one from a `ModelSpec` |
 | `loader.py`, `buffer.py`, `features.py` | crop batches; the two-file rolling block buffer; CLS, mean-patch and all-patch readouts after the final norm |
-| `probes/` | logistic probe, MLP, k-NN and probe-free measures, choice of C |
+| `probes/` | logistic probe, MLP, choice of C |
 | `jobs.py` | every probe job of one block |
 | `run_model.py` | the rolling pass of one model: weights pin, resume, per-block results |
 | `metadata.py` | PAD from manifest columns only (size, iris radius, intensity, sharpness, format, JPEG quality) |
@@ -18,7 +18,7 @@ Run: `python probing/run.py`. Steps in `config.yaml`: `splits`, `models`; end of
 
 ## Outputs (per model, under `results/<model>/`)
 
-`block_<l>/scores.parquet` (one row per test image per fit), `fits.parquet`, `probe_free.parquet`; `tuning.parquet`;
+`block_<l>/scores.parquet` (one row per test image per fit), `fits.parquet`; `tuning.parquet`;
 `state.json`. Block −1 is the model's projected embedding, where it has one. `features/<model>/cls.npy`, `mean.npy`
 keep the pooled readouts of every block; the large block buffer is deleted as the run advances.
 
